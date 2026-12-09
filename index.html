@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101827">
+<title>LAVIE 顔認証 試作</title>
+<style>
+:root{color-scheme:dark;--bg:#101827;--panel:#1b293b;--line:#34465d;--cyan:#78e5f2;--green:#72e2a1;--red:#ff8b8b;--muted:#aab8c8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#eef5fb;font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif}
+header{padding:16px 16px 10px;background:#0c1421;border-bottom:1px solid var(--line)}
+h1{font-size:20px;margin:0;color:var(--cyan);letter-spacing:.04em}header p{margin:5px 0 0;color:var(--muted);font-size:12px}
+main{max-width:760px;margin:auto;padding:12px;display:grid;gap:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px}
+h2{font-size:16px;margin:0 0 10px}
+.video-wrap{position:relative;background:#05090f;border-radius:10px;overflow:hidden;aspect-ratio:4/3;display:grid;place-items:center}
+video,canvas{position:absolute;width:100%;height:100%;object-fit:cover}
+canvas{pointer-events:none}
+#placeholder{color:var(--muted);font-size:13px;text-align:center;padding:20px}
+.status{font-size:13px;padding:9px 11px;border-radius:9px;background:#26384d;margin-top:10px;min-height:38px}
+.status.ok{color:var(--green)}.status.warn{color:#ffd58a}.status.err{color:var(--red)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{border:0;border-radius:10px;padding:11px 13px;font-size:14px;font-weight:650;background:#247c91;color:white;min-height:42px}
+button.secondary{background:#35475e}button.danger{background:#813e4a}button:disabled{opacity:.45}
+input{width:100%;padding:12px;border-radius:9px;border:1px solid #52657b;background:#101c2a;color:white;font-size:16px;margin:4px 0 9px}
+small,.hint{font-size:12px;color:var(--muted);line-height:1.55}
+.result{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:10px}
+#personName{font-size:22px;font-weight:750;color:var(--cyan)}
+#confidence{font-size:12px;color:var(--muted)}
+.person{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid var(--line);gap:10px}
+.person:first-child{border-top:0}.person span{overflow-wrap:anywhere}
+.tag{font-size:11px;color:var(--green);border:1px solid #427c65;border-radius:20px;padding:3px 8px}
+footer{text-align:center;padding:4px 14px 18px;color:var(--muted);font-size:11px}
+details summary{cursor:pointer;color:var(--cyan);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>SCOUTER FACE LAB</h1>
+  <p>LAVIE T7 7SD1用・ブラウザ顔認証試作版</p>
+</header>
+<main>
+  <section class="panel">
+    <h2>① カメラ・認識</h2>
+    <div class="video-wrap">
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="overlay"></canvas>
+      <div id="placeholder">「カメラを起動」を押してください</div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="startBtn">カメラを起動</button>
+      <button id="stopBtn" class="secondary" disabled>停止</button>
+    </div>
+    <div id="status" class="status warn">準備中：ライブラリと顔認証モデルを読み込みます。</div>
+    <div class="result">
+      <div><div class="hint">認識結果</div><div id="personName">---</div></div>
+      <div id="confidence">未認識</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>② 人物を登録</h2>
+    <label class="hint" for="newName">登録する人物の名前</label>
+    <input id="newName" maxlength="24" placeholder="例：テスト太郎">
+    <div class="row">
+      <button id="sampleBtn" class="secondary" disabled>顔サンプルを撮影</button>
+      <button id="saveBtn" disabled>登録を保存</button>
+      <button id="clearSamplesBtn" class="secondary" disabled>サンプル取消</button>
+    </div>
+    <p id="sampleStatus" class="hint">カメラ起動後、顔を正面に向けてサンプルを3回撮影してください。少しずつ顔の向きを変えると登録の幅を持たせられます。</p>
+    <p class="hint">この試作版は顔の特徴量のみを保存し、撮影した顔写真そのものは保存しません。</p>
+  </section>
+
+  <section class="panel">
+    <h2>③ 登録済み人物</h2>
+    <div id="people"><p class="hint">まだ人物は登録されていません。</p></div>
+    <div class="row" style="margin-top:10px">
+      <button id="exportBtn" class="secondary">登録データを書き出す</button>
+      <button id="importBtn" class="secondary">登録データを読み込む</button>
+      <button id="deleteAllBtn" class="danger">全データ削除</button>
+      <input id="importFile" type="file" accept="application/json" hidden>
+    </div>
+    <p class="hint">データはこのブラウザ内（localStorage）に保存されます。ブラウザのデータ消去や別端末への移行で消えるため、必要に応じて書き出してください。</p>
+  </section>
+
+  <section class="panel">
+    <details>
+      <summary>使い方・注意事項</summary>
+      <ol class="hint">
+        <li>カメラを起動し、カメラ使用を許可します。</li>
+        <li>登録名を入力し、顔サンプルを3回撮影して保存します。</li>
+        <li>登録後、カメラに顔を向けると一致候補を表示します。</li>
+        <li>一致しない場合はUNKNOWNと表示します。</li>
+      </ol>
+      <p class="hint">これは動作確認用の試作品です。本人確認・入退室管理などのセキュリティ用途には使用しないでください。顔認証は照明、距離、角度、画質により誤認識します。登録する人の同意を得て使用してください。</p>
+    </details>
+  </section>
+</main>
+<footer>試作版 0.1 / 顔認証モデルは初回起動時にインターネットから読み込みます。</footer>
+
+<script type="module">
+import * as H from 'https://cdn.jsdelivr.net/npm/@vladmandic/human@3.3.6/dist/human.esm.js';
+
+const $ = (id) => document.getElementById(id);
+const video = $('video');
+const canvas = $('overlay');
+const ctx = canvas.getContext('2d');
+const statusEl = $('status');
+const nameEl = $('personName');
+const confidenceEl = $('confidence');
+const sampleStatus = $('sampleStatus');
+
+const STORAGE_KEY = 'lavie_face_demo_db_v1';
+const MATCH_THRESHOLD = 0.60; // 試作用の初期しきい値。実際の誤認識を見て調整する
+const human = new H.Human({
+  backend: 'webgl',
+  modelBasePath: 'https://vladmandic.github.io/human-models/models/',
+  cacheModels: true,
+  debug: false,
+  warmup: 'none',
+  filter: { enabled: false },
+  face: {
+    enabled: true,
+    detector: { maxDetected: 1, minConfidence: 0.45, rotation: false, skipFrames: 0 },
+    mesh: { enabled: false },
+    description: { enabled: true, minConfidence: 0.25 },
+    iris: { enabled: false }, emotion: { enabled: false },
+    antispoof: { enabled: false }, liveness: { enabled: false },
+  },
+  body: { enabled: false }, hand: { enabled: false },
+  object: { enabled: false }, gesture: { enabled: false },
+});
+
+let stream = null;
+let running = false;
+let busy = false;
+let lastEmbedding = null;
+let pendingSamples = [];
+let db = loadDb();
+let lastMatchLabel = '';
+let sameLabelCount = 0;
+
+function setStatus(message, kind='warn') {
+  statusEl.textContent = message;
+  statusEl.className = 'status ' + kind;
+}
+function loadDb() {
+  try {
+    const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    return Array.isArray(value) ? value : [];
+  } catch { return []; }
+}
+function saveDb() { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); renderPeople(); }
+function renderPeople() {
+  const root = $('people');
+  if (!db.length) { root.innerHTML = '<p class="hint">まだ人物は登録されていません。</p>'; return; }
+  root.innerHTML = '';
+  db.forEach((person, index) => {
+    const row = document.createElement('div'); row.className = 'person';
+    const label = document.createElement('span'); label.textContent = `${person.name}（サンプル${person.samples.length}件）`;
+    const del = document.createElement('button'); del.className = 'danger'; del.textContent = '削除';
+    del.addEventListener('click', () => {
+      if (confirm(`${person.name} の登録データを削除しますか？`)) {
+        db.splice(index, 1); saveDb(); setStatus(`${person.name} を削除しました。`, 'ok');
+      }
+    });
+    row.append(label, del); root.append(row);
+  });
+}
+function setCanvasSize() {
+  if (!video.videoWidth || !video.videoHeight) return;
+  canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+}
+function drawFaces(faces) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for (const face of faces) {
+    if (!face.box) continue;
+    const [x,y,w,h] = face.box;
+    ctx.lineWidth = Math.max(2, canvas.width / 240);
+    ctx.strokeStyle = '#71f0b0';
+    ctx.strokeRect(x,y,w,h);
+  }
+}
+function currentMatch(embedding) {
+  const records = [];
+  for (const person of db) for (const sample of person.samples) records.push({ name: person.name, embedding: sample });
+  if (!records.length) return null;
+  const best = human.match.find(embedding, records.map(r => r.embedding));
+  if (!best || best.index < 0) return null;
+  return { name: records[best.index].name, similarity: best.similarity };
+}
+async function startCamera() {
+  if (running) return;
+  try {
+    setStatus('顔認証モデルを準備しています…');
+    await human.load();
+    await human.warmup();
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 10, max: 15 } }
+    });
+    video.srcObject = stream;
+    await video.play();
+    $('placeholder').style.display = 'none';
+    setCanvasSize();
+    running = true;
+    $('startBtn').disabled = true; $('stopBtn').disabled = false;
+    $('sampleBtn').disabled = false; $('clearSamplesBtn').disabled = false;
+    setStatus('カメラ起動完了。顔を画面中央に向けてください。', 'ok');
+    loop();
+  } catch (err) {
+    console.error(err);
+    setStatus('起動できません：' + (err.message || err) + '。カメラ権限とHTTPS接続、インターネット接続を確認してください。', 'err');
+  }
+}
+function stopCamera() {
+  running = false;
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null; video.srcObject = null;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  $('placeholder').style.display = 'block';
+  $('startBtn').disabled = false; $('stopBtn').disabled = true;
+  $('sampleBtn').disabled = true; $('saveBtn').disabled = true; $('clearSamplesBtn').disabled = true;
+  nameEl.textContent = '---'; confidenceEl.textContent = '停止中';
+  setStatus('カメラを停止しました。', 'warn');
+}
+async function loop() {
+  if (!running) return;
+  if (!busy && video.readyState >= 2) {
+    busy = true;
+    try {
+      const result = await human.detect(video);
+      setCanvasSize();
+      drawFaces(result.face || []);
+      const face = result.face?.find(f => f.embedding && f.embedding.length);
+      if (face) {
+        lastEmbedding = Array.from(face.embedding);
+        const match = currentMatch(face.embedding);
+        if (match && match.similarity >= MATCH_THRESHOLD) {
+          if (lastMatchLabel === match.name) sameLabelCount++; else { lastMatchLabel = match.name; sameLabelCount = 1; }
+          if (sameLabelCount >= 2) {
+            nameEl.textContent = match.name;
+            confidenceEl.textContent = `類似度 ${(match.similarity * 100).toFixed(1)}%`;
+            setStatus('登録人物と一致しました。', 'ok');
+          }
+        } else {
+          lastMatchLabel = ''; sameLabelCount = 0;
+          nameEl.textContent = 'UNKNOWN';
+          confidenceEl.textContent = '一致する登録データなし';
+          setStatus('顔を検出しました。登録人物とは一致しません。', 'warn');
+        }
+      } else {
+        lastEmbedding = null; lastMatchLabel = ''; sameLabelCount = 0;
+        nameEl.textContent = '---'; confidenceEl.textContent = '顔を検出できません';
+        setStatus('顔が見つかりません。正面を向き、明るい場所で試してください。', 'warn');
+      }
+    } catch (err) {
+      console.error(err);
+      setStatus('認識処理でエラーが発生しました：' + err.message, 'err');
+    } finally { busy = false; }
+  }
+  setTimeout(loop, 700);
+}
+$('startBtn').addEventListener('click', startCamera);
+$('stopBtn').addEventListener('click', stopCamera);
+$('sampleBtn').addEventListener('click', () => {
+  const name = $('newName').value.trim();
+  if (!name) { sampleStatus.textContent = '先に登録する人物名を入力してください。'; return; }
+  if (!lastEmbedding) { sampleStatus.textContent = '顔を検出できていません。カメラに顔を向けてください。'; return; }
+  pendingSamples.push(lastEmbedding.slice());
+  sampleStatus.textContent = `「${name}」のサンプル：${pendingSamples.length}/3 件。顔の向きを少し変えて撮影してください。`;
+  $('saveBtn').disabled = pendingSamples.length < 3;
+});
+$('saveBtn').addEventListener('click', () => {
+  const name = $('newName').value.trim();
+  if (!name || pendingSamples.length < 3) return;
+  const existing = db.find(p => p.name.toLowerCase() === name.toLowerCase());
+  if (existing) existing.samples.push(...pendingSamples);
+  else db.push({ name, samples: pendingSamples.slice() });
+  saveDb();
+  sampleStatus.textContent = `「${name}」を登録しました。登録サンプルは合計 ${db.find(p=>p.name===name).samples.length} 件です。`;
+  pendingSamples = []; $('saveBtn').disabled = true;
+});
+$('clearSamplesBtn').addEventListener('click', () => {
+  pendingSamples = []; $('saveBtn').disabled = true;
+  sampleStatus.textContent = '撮影中のサンプルを取り消しました。';
+});
+$('exportBtn').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify({version:1, exportedAt:new Date().toISOString(), people:db}, null, 2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'lavie-face-data.json'; a.click(); URL.revokeObjectURL(a.href);
+});
+$('importBtn').addEventListener('click', () => $('importFile').click());
+$('importFile').addEventListener('change', async (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!Array.isArray(data.people)) throw new Error('登録データ形式が違います');
+    db = data.people.filter(p => typeof p.name === 'string' && Array.isArray(p.samples));
+    saveDb(); setStatus('登録データを読み込みました。', 'ok');
+  } catch (err) { setStatus('読み込み失敗：' + err.message, 'err'); }
+  e.target.value = '';
+});
+$('deleteAllBtn').addEventListener('click', () => {
+  if (confirm('登録した全人物データを削除します。よろしいですか？')) {
+    db = []; saveDb(); pendingSamples = []; $('saveBtn').disabled = true;
+    nameEl.textContent = '---'; setStatus('全登録データを削除しました。', 'ok');
+  }
+});
+renderPeople();
+setStatus('準備完了。「カメラを起動」を押してください。', 'ok');
+</script>
+</body>
+</html>
