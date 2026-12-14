@@ -168,6 +168,16 @@ button:hover { background: #0a96cc; }
 .test-item small { display: block; color: #8ba8bd; margin-top: 4px; }
 .test-status { color: #b9d5e8; white-space: nowrap; text-align: right; }
 .test-note { color: #8ba8bd; font-size: 13px; line-height: 1.7; }
+.camera-test { background: #1b2b3a; border: 1px solid #51caff; border-radius: 12px; padding: 15px; margin: 16px 0; }
+.camera-test h3 { color: #51caff; margin: 0 0 8px; }
+.camera-stage { position: relative; width: 100%; margin: 12px 0; background: #071019; border: 1px solid #31516a; border-radius: 8px; overflow: hidden; }
+.camera-preview { width: 100%; max-height: 420px; display: block; background: #071019; object-fit: contain; }
+.face-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.camera-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.camera-controls button { flex: 1 1 120px; }
+.camera-message { color: #b9d5e8; font-size: 13px; line-height: 1.6; white-space: pre-wrap; }
+.camera-warning { color: #ffd27a; }
+.face-detection-status { margin-top: 10px; padding: 10px; border: 1px solid #31516a; border-radius: 8px; color: #b9d5e8; font-size: 13px; line-height: 1.6; }
 @media (max-width: 480px) { body { padding: 12px; } .test-item { align-items: flex-start; flex-direction: column; } .test-status { text-align: left; } }
 
 </style>
@@ -241,25 +251,24 @@ button:hover { background: #0a96cc; }
       PCをメイン開発環境、LAVIE T7を管理端末兼テスト端末として使用します。
       ここでの「テスト済み」はチェックリスト上の記録です。OpenMV・XIAOとの実機通信、顔認識処理、OLED表示を実行したことを意味しません。
     </p>
-    <section class="test-category" id="tabletCameraTest" aria-label="LAVIE T7 カメラ動作テスト">
+    <section class="camera-test" aria-label="LAVIE T7 カメラ動作テスト">
       <h3>LAVIE T7 カメラ動作テスト</h3>
-      <p class="test-note">カメラへのアクセス許可、前面・背面カメラの起動、映像表示を確認します。カメラ映像はこの画面内に表示するだけで、撮影・保存・送信は行いません。</p>
-      <div class="device-edit-grid">
-        <label for="cameraFacing">使用するカメラ</label>
-        <select id="cameraFacing">
-          <option value="environment">背面カメラ</option>
-          <option value="user">前面カメラ</option>
-        </select>
+      <p class="test-note">カメラ映像を表示し、顔検出モデルで映像内の顔を探します。検出した顔には枠を表示します。人物の特定・登録済み人物との照合は行いません。カメラを使う際はブラウザーの許可が必要です。</p>
+      <div class="camera-controls">
+        <button type="button" id="startBackCameraButton">背面カメラを起動</button>
+        <button type="button" id="startFrontCameraButton" class="secondary-button">前面カメラを起動</button>
+        <button type="button" id="stopCameraButton" class="cancel-button">カメラを停止</button>
       </div>
-      <div class="face-status-panel">
-        <video id="cameraPreview" autoplay playsinline muted style="display:block;width:100%;max-height:320px;background:#050a0f;border-radius:8px;object-fit:contain;"></video>
-        <p id="cameraStatus" class="test-note" role="status" aria-live="polite">カメラは起動していません。</p>
-        <div class="form-actions">
-          <button id="startCameraButton" type="button">カメラを起動</button>
-          <button id="stopCameraButton" type="button" class="secondary-button" disabled>カメラを停止</button>
-        </div>
+      <div class="camera-stage">
+        <video id="cameraPreview" class="camera-preview" autoplay muted playsinline></video>
+        <canvas id="faceOverlay" class="face-overlay"></canvas>
       </div>
-      <p class="test-note">確認方法：背面カメラを起動して映像を確認し、停止します。次に前面カメラでも同じ操作を行います。確認後、下のチェックリストに結果を記録してください。</p>
+      <div class="camera-controls">
+        <button type="button" id="startFaceDetectionButton">顔検出を開始</button>
+        <button type="button" id="stopFaceDetectionButton" class="cancel-button">顔検出を停止</button>
+      </div>
+      <div id="faceDetectionStatus" class="face-detection-status" role="status" aria-live="polite">顔検出は停止中です。</div>
+      <div id="cameraMessage" class="camera-message" role="status" aria-live="polite">カメラは停止中です。</div>
     </section>
     <div id="testManagerList"></div>
   </section>
@@ -1110,7 +1119,7 @@ const TEST_STORAGE_KEY = "scouter_manager_test_records_v1";
 const testDefinitions = [
   { id: "tablet-ui", title: "管理画面の表示・操作確認", group: "LAVIE T7（管理端末）", detail: "人物一覧、機器管理、顔データ管理がタブレットで操作できるか確認" },
   { id: "tablet-save", title: "データ保存・再読み込み確認", group: "LAVIE T7（管理端末）", detail: "人物情報・機器情報が保存後も残るか確認" },
-  { id: "tablet-camera", title: "カメラ利用確認", group: "LAVIE T7（管理端末）", detail: "上のカメラテストで前面・背面カメラの起動と映像表示を確認" },
+  { id: "tablet-camera", title: "カメラ利用確認", group: "LAVIE T7（管理端末）", detail: "ブラウザーからカメラを利用できるか確認（実際のカメラ試験は別途実施）" },
   { id: "openmv-face", title: "顔データ形式・登録手順の検証", group: "OpenMV Cam H7 Plus", detail: "実機接続後に顔データ生成・登録方法を検証" },
   { id: "openmv-storage", title: "microSD保存・読み出し検証", group: "OpenMV Cam H7 Plus", detail: "実機接続後に保存先・ファイル構成・読み出しを検証" },
   { id: "xiao-face", title: "顔データ形式・登録手順の検証", group: "XIAO ESP32S3 Sense", detail: "実機接続後に顔データ生成・登録方法を検証" },
@@ -1174,65 +1183,6 @@ function renderTestManager() {
   });
 }
 
-
-// LAVIE T7 カメラ動作テスト（映像プレビューのみ。撮影・保存・送信は行いません）
-let tabletCameraStream = null;
-const cameraPreview = document.getElementById("cameraPreview");
-const cameraStatus = document.getElementById("cameraStatus");
-const startCameraButton = document.getElementById("startCameraButton");
-const stopCameraButton = document.getElementById("stopCameraButton");
-
-function stopTabletCamera(updateMessage = true) {
-  if (tabletCameraStream) {
-    tabletCameraStream.getTracks().forEach(track => track.stop());
-    tabletCameraStream = null;
-  }
-  cameraPreview.srcObject = null;
-  startCameraButton.disabled = false;
-  stopCameraButton.disabled = true;
-  if (updateMessage) cameraStatus.textContent = "カメラを停止しました。";
-}
-
-async function startTabletCamera() {
-  stopTabletCamera(false);
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    cameraStatus.textContent = "このブラウザーではカメラを利用できません。Chromeの最新版とHTTPS接続を確認してください。";
-    return;
-  }
-  startCameraButton.disabled = true;
-  cameraStatus.textContent = "カメラへのアクセスを要求しています。許可を求められたら「許可」を選択してください。";
-  const facingMode = document.getElementById("cameraFacing").value;
-  try {
-    tabletCameraStream = await navigator.mediaDevices.getUserMedia({
-      audio: false,
-      video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } }
-    });
-    cameraPreview.srcObject = tabletCameraStream;
-    await cameraPreview.play();
-    const track = tabletCameraStream.getVideoTracks()[0];
-    const settings = track && track.getSettings ? track.getSettings() : {};
-    const cameraName = track && track.label ? track.label : (facingMode === "user" ? "前面カメラ" : "背面カメラ");
-    cameraStatus.textContent = "映像を表示中：" + cameraName + (settings.width && settings.height ? "（" + settings.width + "×" + settings.height + "）" : "");
-    startCameraButton.disabled = true;
-    stopCameraButton.disabled = false;
-  } catch (error) {
-    stopTabletCamera(false);
-    const messages = {
-      NotAllowedError: "カメラの使用が許可されませんでした。ブラウザーのサイト設定でカメラを許可してください。",
-      NotFoundError: "利用できるカメラが見つかりませんでした。",
-      NotReadableError: "カメラを起動できません。他のアプリが使用中でないか確認してください。",
-      OverconstrainedError: "指定したカメラ条件を利用できません。別のカメラを選んでください。"
-    };
-    cameraStatus.textContent = (messages[error.name] || "カメラを起動できませんでした：" + error.message) + "（" + error.name + "）";
-  }
-}
-
-startCameraButton.addEventListener("click", startTabletCamera);
-stopCameraButton.addEventListener("click", () => stopTabletCamera());
-document.getElementById("cameraFacing").addEventListener("change", () => {
-  if (tabletCameraStream) stopTabletCamera();
-});
-
 function openTestManager() {
   ["addForm", "detailForm", "faceManagerPanel", "deviceManagerPanel"].forEach(id => document.getElementById(id).classList.remove("visible"));
   document.getElementById("testManagerPanel").classList.add("visible");
@@ -1241,13 +1191,68 @@ function openTestManager() {
 }
 
 function closeTestManager() {
-  stopTabletCamera(false);
-  cameraStatus.textContent = "カメラは起動していません。";
+  stopCamera();
   document.getElementById("testManagerPanel").classList.remove("visible");
   document.querySelector(".toolbar").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-document.getElementById("restoreButton").addEventListener("click", restorePeople);
+// LAVIE T7のブラウザーからカメラ映像を取得するテスト
+let cameraStream = null;
+async function startCamera(facingMode) {
+  const video = document.getElementById("cameraPreview");
+  const message = document.getElementById("cameraMessage");
+  stopCamera();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    message.textContent = "このブラウザーではカメラ機能を利用できません。HTTPSのページを対応ブラウザーで開いているか確認してください。";
+    message.classList.add("camera-warning");
+    return;
+  }
+  message.classList.remove("camera-warning");
+  message.textContent = "カメラへのアクセスを要求しています。許可を求められたら「許可」を選択してください。";
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } }
+    });
+    video.srcObject = cameraStream;
+    await video.play();
+    const track = cameraStream.getVideoTracks()[0];
+    const settings = track && track.getSettings ? track.getSettings() : {};
+    const label = track && track.label ? track.label : (facingMode === "environment" ? "背面カメラ" : "前面カメラ");
+    message.textContent = `カメラ映像を取得できました。\n使用中：「${label}」\n映像サイズ：${settings.width || "不明"} × ${settings.height || "不明"}\n「顔検出を開始」を押すと顔の位置を検出します。`;
+  } catch (error) {
+    cameraStream = null;
+    video.srcObject = null;
+    let reason = error && error.message ? error.message : String(error);
+    if (error && error.name === "NotAllowedError") reason = "カメラの使用が許可されませんでした。ブラウザーのサイト設定でカメラを許可してください。";
+    else if (error && error.name === "NotFoundError") reason = "指定した向きのカメラが見つかりませんでした。もう一方のカメラも試してください。";
+    else if (error && error.name === "NotReadableError") reason = "カメラを他のアプリが使用中か、端末側でカメラを利用できません。";
+    else if (error && error.name === "OverconstrainedError") reason = "指定したカメラ条件に対応できませんでした。別のカメラを試してください。";
+    message.textContent = "カメラを起動できませんでした。\n" + reason + "\nエラー名：" + (error && error.name ? error.name : "不明");
+    message.classList.add("camera-warning");
+  }
+}
+
+function stopCamera() {
+  if (window.stopFaceDetection) window.stopFaceDetection();
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(track => track.stop());
+    cameraStream = null;
+  }
+  const video = document.getElementById("cameraPreview");
+  if (video) video.srcObject = null;
+  const message = document.getElementById("cameraMessage");
+  if (message) {
+    message.classList.remove("camera-warning");
+    message.textContent = "カメラは停止中です。";
+  }
+}
+
+document.getElementById("startBackCameraButton").addEventListener("click", () => startCamera("environment"));
+document.getElementById("startFrontCameraButton").addEventListener("click", () => startCamera("user"));
+document.getElementById("stopCameraButton").addEventListener("click", stopCamera);
+
+ document.getElementById("restoreButton").addEventListener("click", restorePeople);
 document.getElementById("restoreFile").addEventListener("change", handleRestoreFile);
 document.getElementById("search").addEventListener("input", renderPeople);
 document.getElementById("backupButton").addEventListener("click", backupPeople);
@@ -1268,5 +1273,134 @@ document.getElementById("closeTestManagerButton").addEventListener("click", clos
 
 renderPeople();
 </script>
+
+<script type="module">
+import { FaceDetector, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+
+const faceVideo = document.getElementById("cameraPreview");
+const faceCanvas = document.getElementById("faceOverlay");
+const faceContext = faceCanvas.getContext("2d");
+const faceStatus = document.getElementById("faceDetectionStatus");
+const startFaceButton = document.getElementById("startFaceDetectionButton");
+const stopFaceButton = document.getElementById("stopFaceDetectionButton");
+let faceDetector = null;
+let faceDetectionRunning = false;
+let faceAnimationFrame = 0;
+let lastDetectionTime = -1;
+let faceModelLoading = false;
+
+async function loadFaceDetector() {
+  if (faceDetector) return faceDetector;
+  if (faceModelLoading) throw new Error("顔検出モデルを読み込み中です。少し待ってから再度お試しください。");
+  faceModelLoading = true;
+  faceStatus.textContent = "顔検出モデルを読み込んでいます。初回は通信環境により時間がかかる場合があります。";
+  try {
+    const vision = await FilesetResolver.forVisionTasks(
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+    );
+    faceDetector = await FaceDetector.createFromOptions(vision, {
+      baseOptions: {
+        modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",
+        delegate: "CPU"
+      },
+      runningMode: "VIDEO",
+      minDetectionConfidence: 0.5
+    });
+    return faceDetector;
+  } finally {
+    faceModelLoading = false;
+  }
+}
+
+async function startFaceDetection() {
+  if (!faceVideo.srcObject || !faceVideo.videoWidth) {
+    faceStatus.textContent = "先に背面カメラまたは前面カメラを起動してください。";
+    return;
+  }
+  if (faceDetectionRunning) return;
+  startFaceButton.disabled = true;
+  try {
+    const detector = await loadFaceDetector();
+    faceDetectionRunning = true;
+    lastDetectionTime = -1;
+    faceStatus.textContent = "顔を探しています。カメラに顔を映してください。";
+    detectFaces(detector);
+  } catch (error) {
+    faceStatus.textContent = "顔検出を開始できませんでした。通信環境を確認して、もう一度お試しください。\n" + (error?.message || String(error));
+  } finally {
+    startFaceButton.disabled = false;
+  }
+}
+
+function detectFaces(detector) {
+  if (!faceDetectionRunning) return;
+  if (faceVideo.readyState >= 2 && faceVideo.currentTime !== lastDetectionTime) {
+    lastDetectionTime = faceVideo.currentTime;
+    try {
+      const result = detector.detectForVideo(faceVideo, performance.now());
+      drawFaceBoxes(result.detections || []);
+      const count = (result.detections || []).length;
+      faceStatus.textContent = count > 0
+        ? `顔を ${count} 人検出しました。\n※人物の特定・登録済み人物との照合はまだ行っていません。`
+        : "顔を探しています。顔が正面に映るように調整してください。";
+    } catch (error) {
+      faceStatus.textContent = "顔検出中にエラーが発生しました。\n" + (error?.message || String(error));
+      stopFaceDetection();
+      return;
+    }
+  }
+  faceAnimationFrame = requestAnimationFrame(() => detectFaces(detector));
+}
+
+function drawFaceBoxes(detections) {
+  const rect = faceVideo.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const width = Math.max(1, Math.round(rect.width * dpr));
+  const height = Math.max(1, Math.round(rect.height * dpr));
+  if (faceCanvas.width !== width || faceCanvas.height !== height) {
+    faceCanvas.width = width;
+    faceCanvas.height = height;
+  }
+  faceContext.clearRect(0, 0, width, height);
+  const videoWidth = faceVideo.videoWidth;
+  const videoHeight = faceVideo.videoHeight;
+  if (!videoWidth || !videoHeight) return;
+  const scale = Math.min(width / videoWidth, height / videoHeight);
+  const offsetX = (width - videoWidth * scale) / 2;
+  const offsetY = (height - videoHeight * scale) / 2;
+  faceContext.strokeStyle = "#35f2a1";
+  faceContext.lineWidth = Math.max(3, 3 * dpr);
+  faceContext.shadowColor = "#35f2a1";
+  faceContext.shadowBlur = 8 * dpr;
+  for (const detection of detections) {
+    const box = detection.boundingBox;
+    if (!box) continue;
+    faceContext.strokeRect(
+      offsetX + box.originX * scale,
+      offsetY + box.originY * scale,
+      box.width * scale,
+      box.height * scale
+    );
+  }
+  faceContext.shadowBlur = 0;
+}
+
+function stopFaceDetection() {
+  faceDetectionRunning = false;
+  if (faceAnimationFrame) cancelAnimationFrame(faceAnimationFrame);
+  faceAnimationFrame = 0;
+  if (faceContext && faceCanvas) faceContext.clearRect(0, 0, faceCanvas.width, faceCanvas.height);
+  if (faceStatus) faceStatus.textContent = "顔検出は停止中です。";
+}
+
+window.addEventListener("resize", () => {
+  if (faceDetectionRunning && faceDetector) drawFaceBoxes([]);
+});
+window.startFaceDetection = startFaceDetection;
+window.stopFaceDetection = stopFaceDetection;
+startFaceButton.addEventListener("click", startFaceDetection);
+stopFaceButton.addEventListener("click", stopFaceDetection);
+</script>
+
 </body>
 </html>
