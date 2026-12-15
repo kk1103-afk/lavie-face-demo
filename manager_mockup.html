@@ -1554,6 +1554,8 @@ async function startFaceRecognition() {
 }
 
 function stopFaceRecognition() {
+  console.trace("顔認識停止処理が呼び出されました");
+  
   faceRecognitionRunning = false;
   if (faceRecognitionTimer) clearTimeout(faceRecognitionTimer);
   faceRecognitionTimer = null;
