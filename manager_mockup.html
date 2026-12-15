@@ -178,6 +178,11 @@ button:hover { background: #0a96cc; }
 .camera-message { color: #b9d5e8; font-size: 13px; line-height: 1.6; white-space: pre-wrap; }
 .camera-warning { color: #ffd27a; }
 .face-detection-status { margin-top: 10px; padding: 10px; border: 1px solid #31516a; border-radius: 8px; color: #b9d5e8; font-size: 13px; line-height: 1.6; }
+.recognition-panel { margin-top: 14px; padding: 14px; border: 1px solid #31516a; border-radius: 9px; background: #142331; }
+.recognition-panel h3 { margin: 0 0 8px; color: #51caff; font-size: 16px; }
+.recognition-panel label { display: block; margin: 12px 0 6px; color: #b9d5e8; font-size: 13px; }
+.recognition-select { width: 100%; padding: 11px; border: 1px solid #31516a; border-radius: 8px; background: #1b2b3a; color: white; font-size: 15px; }
+.recognition-controls { margin-top: 10px; }
 @media (max-width: 480px) { body { padding: 12px; } .test-item { align-items: flex-start; flex-direction: column; } .test-status { text-align: left; } }
 
 </style>
@@ -253,7 +258,7 @@ button:hover { background: #0a96cc; }
     </p>
     <section class="camera-test" aria-label="LAVIE T7 カメラ動作テスト">
       <h3>LAVIE T7 カメラ動作テスト</h3>
-      <p class="test-note">カメラ映像を表示し、顔検出モデルで映像内の顔を探します。検出した顔には枠を表示します。人物の特定・登録済み人物との照合は行いません。カメラを使う際はブラウザーの許可が必要です。</p>
+      <p class="test-note">カメラ映像を表示し、顔検出と登録済み人物との顔認識をテストします。顔認識には事前の人物登録が必要です。カメラを使う際はブラウザーの許可が必要です。</p>
       <div class="camera-controls">
         <button type="button" id="startBackCameraButton">背面カメラを起動</button>
         <button type="button" id="startFrontCameraButton" class="secondary-button">前面カメラを起動</button>
@@ -268,6 +273,20 @@ button:hover { background: #0a96cc; }
         <button type="button" id="stopFaceDetectionButton" class="cancel-button">顔検出を停止</button>
       </div>
       <div id="faceDetectionStatus" class="face-detection-status" role="status" aria-live="polite">顔検出は停止中です。</div>
+      <section class="recognition-panel" aria-label="顔認識テスト">
+        <h3>顔認識テスト（登録人物との照合）</h3>
+        <p class="test-note">最初に本人の同意を得たうえで人物を選択して顔データを登録します。登録後はカメラ映像から登録済み人物かどうかを照合できます。顔画像そのものは保存せず、照合用の特徴データをこのブラウザー内に保存します。</p>
+        <label for="recognitionPersonSelect">顔データを登録する人物</label>
+        <select id="recognitionPersonSelect" class="recognition-select">
+          <option value="">人物を選択してください</option>
+        </select>
+        <div class="camera-controls recognition-controls">
+          <button type="button" id="enrollFaceButton">選択した人物の顔を登録</button>
+          <button type="button" id="startRecognitionButton" class="secondary-button">顔認識を開始</button>
+          <button type="button" id="stopRecognitionButton" class="cancel-button">顔認識を停止</button>
+        </div>
+        <div id="recognitionStatus" class="face-detection-status" role="status" aria-live="polite">顔認識は停止中です。先にカメラを起動してください。</div>
+      </section>
       <div id="cameraMessage" class="camera-message" role="status" aria-live="polite">カメラは停止中です。</div>
     </section>
     <div id="testManagerList"></div>
@@ -394,6 +413,10 @@ function createDefaultFaceData() {
       registeredAt: null,
       backedUpAt: null,
       deletePending: false
+    },
+    browserRecognition: {
+      descriptors: [],
+      registeredAt: null
     }
   };
 }
@@ -413,6 +436,13 @@ function normalizePerson(person) {
       xiao: {
         ...defaults.xiao,
         ...(savedFaceData.xiao || {})
+      },
+      browserRecognition: {
+        ...defaults.browserRecognition,
+        ...(savedFaceData.browserRecognition || {}),
+        descriptors: Array.isArray(savedFaceData.browserRecognition?.descriptors)
+          ? savedFaceData.browserRecognition.descriptors
+          : []
       }
     }
   };
@@ -469,6 +499,7 @@ function renderPeople() {
 
   document.getElementById("count").textContent = filtered.length + " PERSONS";
   root.replaceChildren();
+  renderRecognitionPersonOptions();
 
   if (filtered.length === 0) {
     const empty = document.createElement("p");
@@ -1234,6 +1265,7 @@ async function startCamera(facingMode) {
 }
 
 function stopCamera() {
+  if (window.stopFaceRecognition) window.stopFaceRecognition();
   if (window.stopFaceDetection) window.stopFaceDetection();
   if (cameraStream) {
     cameraStream.getTracks().forEach(track => track.stop());
@@ -1270,6 +1302,267 @@ document.getElementById("openDeviceManagerButton").addEventListener("click", ope
 document.getElementById("closeDeviceManagerButton").addEventListener("click", closeDeviceManager);
 document.getElementById("openTestManagerButton").addEventListener("click", openTestManager);
 document.getElementById("closeTestManagerButton").addEventListener("click", closeTestManager);
+
+// ブラウザー内の顔認識（顔画像ではなく128次元の特徴データを保存）
+const FACE_RECOGNITION_MODEL_URL = "https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights";
+const FACE_RECOGNITION_STORAGE_NOTE = "顔の特徴データは、この端末・このブラウザー内に保存されます。別端末や別ブラウザーとは自動共有されません。";
+let faceApiScriptPromise = null;
+let faceRecognitionModelsReady = false;
+let faceRecognitionRunning = false;
+let faceRecognitionBusy = false;
+let faceRecognitionTimer = null;
+const FACE_MATCH_THRESHOLD = 0.55;
+
+function renderRecognitionPersonOptions() {
+  const select = document.getElementById("recognitionPersonSelect");
+  if (!select) return;
+  const previous = select.value;
+  select.replaceChildren();
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = "人物を選択してください";
+  select.appendChild(placeholder);
+  people.forEach(person => {
+    const option = document.createElement("option");
+    option.value = person.id;
+    const faceData = person.faceData?.browserRecognition;
+    option.textContent = person.name + "（" + person.id + "）" +
+      (faceData?.descriptors?.length ? "［顔登録済み］" : "［未登録］");
+    select.appendChild(option);
+  });
+  if (people.some(person => person.id === previous)) select.value = previous;
+}
+
+function loadFaceApiScript() {
+  if (window.faceapi) return Promise.resolve(window.faceapi);
+  if (faceApiScriptPromise) return faceApiScriptPromise;
+  faceApiScriptPromise = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js";
+    script.async = true;
+    script.onload = () => window.faceapi ? resolve(window.faceapi) : reject(new Error("顔認識ライブラリを初期化できませんでした。"));
+    script.onerror = () => reject(new Error("顔認識ライブラリを読み込めませんでした。インターネット接続を確認してください。"));
+    document.head.appendChild(script);
+  });
+  return faceApiScriptPromise;
+}
+
+async function loadFaceRecognitionModels() {
+  const status = document.getElementById("recognitionStatus");
+  if (faceRecognitionModelsReady) return window.faceapi;
+  status.textContent = "顔認識ライブラリと学習モデルを読み込んでいます。初回は少し時間がかかります。";
+  const faceapi = await loadFaceApiScript();
+  await Promise.all([
+    faceapi.nets.tinyFaceDetector.loadFromUri(FACE_RECOGNITION_MODEL_URL),
+    faceapi.nets.faceLandmark68TinyNet.loadFromUri(FACE_RECOGNITION_MODEL_URL),
+    faceapi.nets.faceRecognitionNet.loadFromUri(FACE_RECOGNITION_MODEL_URL)
+  ]);
+  faceRecognitionModelsReady = true;
+  return faceapi;
+}
+
+function getRecognitionOptions(faceapi) {
+  return new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 });
+}
+
+function waitForRecognitionSample(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function enrollSelectedFace() {
+  const status = document.getElementById("recognitionStatus");
+  const personId = document.getElementById("recognitionPersonSelect").value;
+  const person = people.find(item => item.id === personId);
+  const video = document.getElementById("cameraPreview");
+  if (!person) {
+    status.textContent = "先に顔データを登録する人物を選択してください。";
+    return;
+  }
+  if (!cameraStream || !video.videoWidth) {
+    status.textContent = "先に背面カメラまたは前面カメラを起動してください。";
+    return;
+  }
+  const current = person.faceData.browserRecognition;
+  if (current.descriptors.length && !confirm(person.name + " の顔データを新しいデータに置き換えますか？")) return;
+
+  const button = document.getElementById("enrollFaceButton");
+  button.disabled = true;
+  try {
+    const faceapi = await loadFaceRecognitionModels();
+    const descriptors = [];
+    for (let i = 0; i < 3; i++) {
+      status.textContent = "「" + person.name + "」の顔を登録しています（" + (i + 1) + "/3）。画面中央を見て、顔を明るく映してください。";
+      const results = await faceapi.detectAllFaces(video, getRecognitionOptions(faceapi))
+        .withFaceLandmarks(true)
+        .withFaceDescriptors();
+      if (results.length !== 1) {
+        throw new Error(results.length === 0
+          ? "顔を検出できませんでした。顔を正面に向け、明るい場所で再試行してください。"
+          : "複数の顔が映っています。登録する人だけが映る状態にしてください。");
+      }
+      descriptors.push(Array.from(results[0].descriptor));
+      if (i < 2) await waitForRecognitionSample(700);
+    }
+    person.faceData.browserRecognition = {
+      descriptors,
+      registeredAt: new Date().toISOString()
+    };
+    savePeople();
+    renderPeople();
+    renderRecognitionPersonOptions();
+    document.getElementById("recognitionPersonSelect").value = person.id;
+    status.textContent = person.name + " の顔データを登録しました（特徴データ3件）。\n" + FACE_RECOGNITION_STORAGE_NOTE;
+  } catch (error) {
+    status.textContent = "顔データを登録できませんでした。\n" + (error?.message || String(error));
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function calculateFaceDistance(a, b) {
+  let sum = 0;
+  for (let i = 0; i < Math.min(a.length, b.length); i++) {
+    const difference = a[i] - b[i];
+    sum += difference * difference;
+  }
+  return Math.sqrt(sum);
+}
+
+function findRecognizedPerson(descriptor) {
+  let best = { person: null, distance: Infinity };
+  for (const person of people) {
+    const savedDescriptors = person.faceData?.browserRecognition?.descriptors || [];
+    for (const saved of savedDescriptors) {
+      if (!Array.isArray(saved) || saved.length !== descriptor.length) continue;
+      const distance = calculateFaceDistance(descriptor, saved);
+      if (distance < best.distance) best = { person, distance };
+    }
+  }
+  if (!best.person || best.distance > FACE_MATCH_THRESHOLD) {
+    return { name: "未登録", distance: best.distance, matched: false };
+  }
+  return { name: best.person.name, id: best.person.id, distance: best.distance, matched: true };
+}
+
+function drawRecognitionResults(results) {
+  const video = document.getElementById("cameraPreview");
+  const canvas = document.getElementById("faceOverlay");
+  const context = canvas.getContext("2d");
+  const rect = video.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const width = Math.max(1, Math.round(rect.width * dpr));
+  const height = Math.max(1, Math.round(rect.height * dpr));
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+  context.clearRect(0, 0, width, height);
+  if (!video.videoWidth || !video.videoHeight) return;
+  const scale = Math.min(width / video.videoWidth, height / video.videoHeight);
+  const offsetX = (width - video.videoWidth * scale) / 2;
+  const offsetY = (height - video.videoHeight * scale) / 2;
+  context.font = "bold " + Math.max(14, 16 * dpr) + "px sans-serif";
+  context.lineWidth = Math.max(3, 3 * dpr);
+  results.forEach(result => {
+    const box = result.detection.box;
+    const x = offsetX + box.x * scale;
+    const y = offsetY + box.y * scale;
+    const w = box.width * scale;
+    const h = box.height * scale;
+    context.strokeStyle = result.match.matched ? "#35f2a1" : "#ffbd59";
+    context.shadowColor = context.strokeStyle;
+    context.shadowBlur = 7 * dpr;
+    context.strokeRect(x, y, w, h);
+    const label = result.match.name;
+    const labelWidth = context.measureText(label).width + 14 * dpr;
+    const labelHeight = 25 * dpr;
+    context.fillStyle = result.match.matched ? "rgba(10, 90, 65, 0.92)" : "rgba(130, 82, 20, 0.92)";
+    context.fillRect(x, Math.max(0, y - labelHeight), labelWidth, labelHeight);
+    context.fillStyle = "#ffffff";
+    context.fillText(label, x + 7 * dpr, Math.max(labelHeight - 6 * dpr, y - 7 * dpr));
+  });
+  context.shadowBlur = 0;
+}
+
+async function runFaceRecognitionFrame() {
+  if (!faceRecognitionRunning || faceRecognitionBusy) return;
+  const video = document.getElementById("cameraPreview");
+  if (!video.srcObject || video.readyState < 2) {
+    faceRecognitionTimer = setTimeout(runFaceRecognitionFrame, 300);
+    return;
+  }
+  faceRecognitionBusy = true;
+  try {
+    const faceapi = window.faceapi;
+    const detections = await faceapi.detectAllFaces(video, getRecognitionOptions(faceapi))
+      .withFaceLandmarks(true)
+      .withFaceDescriptors();
+    if (!faceRecognitionRunning) return;
+    const results = detections.map(detection => ({
+      detection,
+      match: findRecognizedPerson(detection.descriptor)
+    }));
+    drawRecognitionResults(results);
+    const recognized = results.filter(item => item.match.matched);
+    const unknown = results.length - recognized.length;
+    const summary = results.length === 0
+      ? "顔を探しています。カメラに顔を映してください。"
+      : "検出：" + results.length + "人 ／ 登録済み：" + recognized.length + "人 ／ 未登録：" + unknown + "人\n" +
+        results.map(item => item.match.name + (item.match.matched ? "（" + item.match.id + "）" : "")).join("、");
+    document.getElementById("recognitionStatus").textContent = summary;
+  } catch (error) {
+    document.getElementById("recognitionStatus").textContent = "顔認識中にエラーが発生しました。\n" + (error?.message || String(error));
+    stopFaceRecognition();
+    return;
+  } finally {
+    faceRecognitionBusy = false;
+  }
+  if (faceRecognitionRunning) faceRecognitionTimer = setTimeout(runFaceRecognitionFrame, 350);
+}
+
+async function startFaceRecognition() {
+  const status = document.getElementById("recognitionStatus");
+  const video = document.getElementById("cameraPreview");
+  if (!cameraStream || !video.videoWidth) {
+    status.textContent = "先にカメラを起動してください。";
+    return;
+  }
+  const registeredCount = people.filter(person => person.faceData?.browserRecognition?.descriptors?.length).length;
+  if (registeredCount === 0) {
+    status.textContent = "顔データが登録されていません。人物を選択し、「選択した人物の顔を登録」を先に実行してください。";
+    return;
+  }
+  if (faceRecognitionRunning) return;
+  if (window.stopFaceDetection) window.stopFaceDetection();
+  const button = document.getElementById("startRecognitionButton");
+  button.disabled = true;
+  try {
+    await loadFaceRecognitionModels();
+    faceRecognitionRunning = true;
+    status.textContent = "顔認識を開始しました。登録済み人物と照合しています。";
+    runFaceRecognitionFrame();
+  } catch (error) {
+    status.textContent = "顔認識を開始できませんでした。\n" + (error?.message || String(error));
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function stopFaceRecognition() {
+  faceRecognitionRunning = false;
+  if (faceRecognitionTimer) clearTimeout(faceRecognitionTimer);
+  faceRecognitionTimer = null;
+  faceRecognitionBusy = false;
+  const canvas = document.getElementById("faceOverlay");
+  if (canvas) canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+  const status = document.getElementById("recognitionStatus");
+  if (status) status.textContent = "顔認識は停止中です。";
+}
+
+document.getElementById("enrollFaceButton").addEventListener("click", enrollSelectedFace);
+document.getElementById("startRecognitionButton").addEventListener("click", startFaceRecognition);
+document.getElementById("stopRecognitionButton").addEventListener("click", stopFaceRecognition);
+window.stopFaceRecognition = stopFaceRecognition;
 
 renderPeople();
 </script>
@@ -1313,6 +1606,7 @@ async function loadFaceDetector() {
 }
 
 async function startFaceDetection() {
+  if (window.stopFaceRecognition) window.stopFaceRecognition();
   if (!faceVideo.srcObject || !faceVideo.videoWidth) {
     faceStatus.textContent = "先に背面カメラまたは前面カメラを起動してください。";
     return;
