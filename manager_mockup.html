@@ -1511,8 +1511,13 @@ async function runFaceRecognitionFrame() {
         results.map(item => item.match.name + (item.match.matched ? "（" + item.match.id + "）" : "")).join("、");
     document.getElementById("recognitionStatus").textContent = summary;
   } catch (error) {
-    document.getElementById("recognitionStatus").textContent = "顔認識中にエラーが発生しました。\n" + (error?.message || String(error));
+    const errorMessage = error?.message || String(error);
     stopFaceRecognition();
+
+    document.getElementById("recognitionStatus").textContent =
+      "顔認識中にエラーが発生しました。\n" + errorMessage;
+
+    console.error("顔認識エラー:", error);
     return;
   } finally {
     faceRecognitionBusy = false;
