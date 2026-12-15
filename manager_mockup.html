@@ -1444,45 +1444,88 @@ function findRecognizedPerson(descriptor) {
   return { name: best.person.name, id: best.person.id, distance: best.distance, matched: true };
 }
 
+
 function drawRecognitionResults(results) {
   const video = document.getElementById("cameraPreview");
   const canvas = document.getElementById("faceOverlay");
+
+  if (!video || !canvas) return;
+
   const context = canvas.getContext("2d");
   const rect = video.getBoundingClientRect();
   const dpr = window.devicePixelRatio || 1;
+
   const width = Math.max(1, Math.round(rect.width * dpr));
   const height = Math.max(1, Math.round(rect.height * dpr));
+
   if (canvas.width !== width || canvas.height !== height) {
     canvas.width = width;
     canvas.height = height;
   }
+
   context.clearRect(0, 0, width, height);
+
   if (!video.videoWidth || !video.videoHeight) return;
-  const scale = Math.min(width / video.videoWidth, height / video.videoHeight);
+
+  const scale = Math.min(
+    width / video.videoWidth,
+    height / video.videoHeight
+  );
+
   const offsetX = (width - video.videoWidth * scale) / 2;
   const offsetY = (height - video.videoHeight * scale) / 2;
+
   context.font = "bold " + Math.max(14, 16 * dpr) + "px sans-serif";
   context.lineWidth = Math.max(3, 3 * dpr);
+
   results.forEach(result => {
-    const box = result.detection.box;
+    // face-api.jsの認識結果から顔の位置情報を取得
+    const box = result.detection?.detection?.box;
+
+    // 位置情報が取得できない場合はスキップ
+    if (!box || typeof box.x !== "number") {
+      console.warn("顔の位置情報を取得できませんでした:", result.detection);
+      return;
+    }
+
     const x = offsetX + box.x * scale;
     const y = offsetY + box.y * scale;
     const w = box.width * scale;
     const h = box.height * scale;
+
     context.strokeStyle = result.match.matched ? "#35f2a1" : "#ffbd59";
     context.shadowColor = context.strokeStyle;
     context.shadowBlur = 7 * dpr;
+
     context.strokeRect(x, y, w, h);
+
     const label = result.match.name;
     const labelWidth = context.measureText(label).width + 14 * dpr;
     const labelHeight = 25 * dpr;
-    context.fillStyle = result.match.matched ? "rgba(10, 90, 65, 0.92)" : "rgba(130, 82, 20, 0.92)";
-    context.fillRect(x, Math.max(0, y - labelHeight), labelWidth, labelHeight);
+
+    context.fillStyle = result.match.matched
+      ? "rgba(10, 90, 65, 0.92)"
+      : "rgba(130, 82, 20, 0.92)";
+
+    context.fillRect(
+      x,
+      Math.max(0, y - labelHeight),
+      labelWidth,
+      labelHeight
+    );
+
     context.fillStyle = "#ffffff";
-    context.fillText(label, x + 7 * dpr, Math.max(labelHeight - 6 * dpr, y - 7 * dpr));
+
+    context.fillText(
+      label,
+      x + 7 * dpr,
+      Math.max(labelHeight - 6 * dpr, y - 7 * dpr)
+    );
   });
+
   context.shadowBlur = 0;
 }
+
 
 async function runFaceRecognitionFrame() {
   if (!faceRecognitionRunning || faceRecognitionBusy) return;
@@ -1555,7 +1598,7 @@ async function startFaceRecognition() {
 
 function stopFaceRecognition() {
   console.trace("顔認識停止処理が呼び出されました");
-  
+
   faceRecognitionRunning = false;
   if (faceRecognitionTimer) clearTimeout(faceRecognitionTimer);
   faceRecognitionTimer = null;
