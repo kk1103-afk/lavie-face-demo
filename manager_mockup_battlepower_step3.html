@@ -1,0 +1,1810 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SCOUTER MANAGER</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 20px;
+  background: #101923;
+  color: #e8f5ff;
+  font-family: "Segoe UI", sans-serif;
+}
+.container { max-width: 650px; margin: auto; }
+header {
+  border-bottom: 1px solid #31516a;
+  padding-bottom: 15px;
+  margin-bottom: 25px;
+}
+h1 { color: #51caff; font-size: 25px; margin-bottom: 5px; }
+.subtitle { color: #8ba8bd; font-size: 12px; letter-spacing: 2px; }
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+input {
+  width: 100%;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid #31516a;
+  background: #1b2b3a;
+  color: white;
+  font-size: 15px;
+}
+.person {
+  background: #1b2b3a;
+  border: 1px solid #31516a;
+  border-radius: 12px;
+  padding: 17px;
+  margin-bottom: 12px;
+}
+.person-id { color: #8ba8bd; font-size: 12px; }
+.person-name { font-size: 21px; font-weight: bold; margin: 12px 0; }
+.power { color: #51caff; font-size: 28px; font-weight: bold; }
+.power-label { color: #8ba8bd; font-size: 11px; }
+.person-date { color: #8ba8bd; font-size: 12px; margin-top: 6px; }
+button {
+  border: none;
+  border-radius: 8px;
+  padding: 12px;
+  background: #087eae;
+  color: white;
+  font-size: 14px;
+  cursor: pointer;
+}
+button:hover { background: #0a96cc; }
+.detail-button { width: 100%; margin-top: 14px; }
+.add-button { width: 100%; margin-top: 12px; padding: 15px; font-size: 16px; }
+.count { color: #51caff; font-size: 13px; }
+.form-panel {
+  display: none;
+  background: #1b2b3a;
+  border: 1px solid #51caff;
+  border-radius: 12px;
+  padding: 18px;
+  margin-top: 18px;
+}
+.form-panel.visible { display: block; }
+.form-panel h2 { margin-top: 0; }
+.field { margin-bottom: 14px; }
+.field label { display: block; margin-bottom: 7px; color: #b9d5e8; }
+.form-actions { display: flex; gap: 10px; }
+.form-actions button { flex: 1; }
+.cancel-button { background: #526575; }
+.hint { color: #8ba8bd; font-size: 13px; }
+.error { color: #ff9b9b; min-height: 20px; font-size: 13px; }
+.face-status-panel {
+  margin: 18px 0;
+  padding: 15px;
+  border: 1px solid #31516a;
+  border-radius: 10px;
+  background: #142331;
+}
+.face-status-panel h3 { margin: 0 0 12px; color: #51caff; font-size: 16px; }
+.device-status {
+  padding: 12px 0;
+  border-top: 1px solid #31516a;
+}
+.device-status:first-of-type { border-top: 0; padding-top: 0; }
+.device-status h4 { margin: 0 0 10px; font-size: 14px; }
+.status-line { display: flex; justify-content: space-between; gap: 12px; margin: 7px 0; font-size: 13px; }
+.status-value { color: #d8edfa; text-align: right; }
+.status-dates { color: #8ba8bd; font-size: 12px; line-height: 1.8; margin-top: 8px; }
+.face-manager {
+  display: none;
+  margin-top: 18px;
+}
+.face-manager.visible { display: block; }
+.face-manager-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.face-manager-header h2 { margin: 0; color: #51caff; }
+.face-person {
+  background: #1b2b3a;
+  border: 1px solid #31516a;
+  border-radius: 12px;
+  padding: 15px;
+  margin-bottom: 12px;
+}
+.face-person h3 { margin: 0 0 5px; }
+.face-person-id { color: #8ba8bd; font-size: 12px; margin-bottom: 12px; }
+.face-device-row {
+  border-top: 1px solid #31516a;
+  padding: 12px 0;
+}
+.face-device-row:first-of-type { border-top: 0; }
+.face-device-title { font-weight: bold; margin-bottom: 8px; }
+.face-device-meta { color: #b9d5e8; font-size: 13px; line-height: 1.8; }
+.face-device-actions { display: flex; gap: 8px; margin-top: 9px; }
+.face-device-actions button { flex: 1; }
+.danger-button { background: #a83d4b; }
+.danger-button:hover { background: #c34a59; }
+.pending-button { background: #8a6425; }
+.secondary-button { background: #526575; }
+.empty-message { color: #8ba8bd; padding: 15px; }
+
+.device-manager {
+  display: none;
+  margin-top: 18px;
+}
+.device-manager.visible { display: block; }
+.device-card {
+  background: #1b2b3a;
+  border: 1px solid #31516a;
+  border-radius: 12px;
+  padding: 16px;
+  margin: 12px 0;
+}
+.device-card h3 { margin: 0 0 12px; color: #51caff; }
+.device-info-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid #31516a;
+  font-size: 13px;
+}
+.device-info-line span:last-child { text-align: right; color: #d8edfa; }
+.device-edit-grid { display: grid; gap: 12px; margin-top: 12px; }
+.device-edit-grid label { display: block; margin-bottom: 6px; color: #b9d5e8; font-size: 13px; }
+.device-edit-grid select { width: 100%; padding: 11px; border-radius: 8px; border: 1px solid #31516a; background: #1b2b3a; color: white; font-size: 15px; }
+.device-manager-note { color: #8ba8bd; font-size: 13px; line-height: 1.7; }
+.test-manager { display: none; margin-top: 18px; }
+.test-manager.visible { display: block; }
+.test-category { background: #1b2b3a; border: 1px solid #31516a; border-radius: 12px; padding: 15px; margin: 12px 0; }
+.test-category h3 { color: #51caff; margin: 0 0 8px; }
+.test-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid #31516a; padding: 11px 0; font-size: 13px; }
+.test-item:first-of-type { border-top: 0; }
+.test-item small { display: block; color: #8ba8bd; margin-top: 4px; }
+.test-status { color: #b9d5e8; white-space: nowrap; text-align: right; }
+.test-note { color: #8ba8bd; font-size: 13px; line-height: 1.7; }
+.camera-test { background: #1b2b3a; border: 1px solid #51caff; border-radius: 12px; padding: 15px; margin: 16px 0; }
+.camera-test h3 { color: #51caff; margin: 0 0 8px; }
+.camera-stage { position: relative; width: 100%; margin: 12px 0; background: #071019; border: 1px solid #31516a; border-radius: 8px; overflow: hidden; }
+.camera-preview { width: 100%; max-height: 420px; display: block; background: #071019; object-fit: contain; }
+.face-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.camera-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.camera-controls button { flex: 1 1 120px; }
+.camera-message { color: #b9d5e8; font-size: 13px; line-height: 1.6; white-space: pre-wrap; }
+.camera-warning { color: #ffd27a; }
+.face-detection-status { margin-top: 10px; padding: 10px; border: 1px solid #31516a; border-radius: 8px; color: #b9d5e8; font-size: 13px; line-height: 1.6; }
+.recognition-panel { margin-top: 14px; padding: 14px; border: 1px solid #31516a; border-radius: 9px; background: #142331; }
+.recognition-panel h3 { margin: 0 0 8px; color: #51caff; font-size: 16px; }
+.recognition-panel label { display: block; margin: 12px 0 6px; color: #b9d5e8; font-size: 13px; }
+.recognition-select { width: 100%; padding: 11px; border: 1px solid #31516a; border-radius: 8px; background: #1b2b3a; color: white; font-size: 15px; }
+.recognition-controls { margin-top: 10px; }
+@media (max-width: 480px) { body { padding: 12px; } .test-item { align-items: flex-start; flex-direction: column; } .test-status { text-align: left; } }
+
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>SCOUTER MANAGER</h1>
+    <div class="subtitle">PERSON DATABASE</div>
+  </header>
+
+  <div class="toolbar">
+    <h2>登録人物一覧</h2>
+    <span class="count" id="count"></span>
+  </div>
+
+  <button class="add-button" id="openFaceManagerButton" type="button">
+    顔データ管理画面を開く
+  </button>
+
+  <button class="add-button secondary-button" id="openDeviceManagerButton" type="button">
+    機器管理画面を開く
+  </button>
+
+  <button class="add-button secondary-button" id="openTestManagerButton" type="button">
+    開発・テスト管理画面を開く
+  </button>
+
+  <input type="text" id="search" placeholder="名前・人物IDで検索">
+  <div id="people"></div>
+
+  <button class="add-button" id="openAddButton">
+    ＋ 新しい人物を登録
+  </button>
+
+  <button id="backupButton" type="button">
+    人物データをバックアップ
+  </button>
+
+  <button id="restoreButton" type="button">
+    人物データを復元
+  </button>
+
+  <input
+    type="file"
+    id="restoreFile"
+    accept=".json,application/json"
+    style="display:none;">
+
+
+  <section class="device-manager" id="deviceManagerPanel" aria-label="機器管理画面">
+    <div class="face-manager-header">
+      <h2>機器管理</h2>
+      <button class="secondary-button" id="closeDeviceManagerButton" type="button">一覧へ戻る</button>
+    </div>
+    <p class="device-manager-note">
+      OpenMV・XIAOはスカウター候補機器、LAVIE T7は管理端末として登録します。
+      現在は実機通信が未実装のため、接続状態・最終通信日時・microSD状態は管理画面上の仮データです。
+      この画面の操作で実機への接続やmicroSDの検査は行われません。
+    </p>
+    <div id="deviceManagerList"></div>
+  </section>
+
+  <section class="test-manager" id="testManagerPanel" aria-label="開発・テスト管理画面">
+    <div class="face-manager-header">
+      <h2>開発・テスト管理</h2>
+      <button class="secondary-button" id="closeTestManagerButton" type="button">一覧へ戻る</button>
+    </div>
+    <p class="test-note">
+      PCをメイン開発環境、LAVIE T7を管理端末兼テスト端末として使用します。
+      ここでの「テスト済み」はチェックリスト上の記録です。OpenMV・XIAOとの実機通信、顔認識処理、OLED表示を実行したことを意味しません。
+    </p>
+    <section class="camera-test" aria-label="LAVIE T7 カメラ動作テスト">
+      <h3>LAVIE T7 カメラ動作テスト</h3>
+      <p class="test-note">カメラ映像を表示し、顔検出と登録済み人物との顔認識をテストします。顔認識には事前の人物登録が必要です。カメラを使う際はブラウザーの許可が必要です。</p>
+      <div class="camera-controls">
+        <button type="button" id="startBackCameraButton">背面カメラを起動</button>
+        <button type="button" id="startFrontCameraButton" class="secondary-button">前面カメラを起動</button>
+        <button type="button" id="stopCameraButton" class="cancel-button">カメラを停止</button>
+      </div>
+      <div class="camera-stage">
+        <video id="cameraPreview" class="camera-preview" autoplay muted playsinline></video>
+        <canvas id="faceOverlay" class="face-overlay"></canvas>
+      </div>
+      <div class="camera-controls">
+        <button type="button" id="startFaceDetectionButton">顔検出を開始</button>
+        <button type="button" id="stopFaceDetectionButton" class="cancel-button">顔検出を停止</button>
+      </div>
+      <div id="faceDetectionStatus" class="face-detection-status" role="status" aria-live="polite">顔検出は停止中です。</div>
+      <section class="recognition-panel" aria-label="顔認識テスト">
+        <h3>顔認識テスト（登録人物との照合）</h3>
+        <p class="test-note">最初に本人の同意を得たうえで人物を選択して顔データを登録します。登録後はカメラ映像から登録済み人物かどうかを照合できます。顔画像そのものは保存せず、照合用の特徴データをこのブラウザー内に保存します。</p>
+        <label for="recognitionPersonSelect">顔データを登録する人物</label>
+        <select id="recognitionPersonSelect" class="recognition-select">
+          <option value="">人物を選択してください</option>
+        </select>
+        <div class="camera-controls recognition-controls">
+          <button type="button" id="enrollFaceButton">選択した人物の顔を登録</button>
+          <button type="button" id="startRecognitionButton" class="secondary-button">顔認識を開始</button>
+          <button type="button" id="stopRecognitionButton" class="cancel-button">顔認識を停止</button>
+        </div>
+        <div id="recognitionStatus" class="face-detection-status" role="status" aria-live="polite">顔認識は停止中です。先にカメラを起動してください。</div>
+      </section>
+      <div id="cameraMessage" class="camera-message" role="status" aria-live="polite">カメラは停止中です。</div>
+    </section>
+    <div id="testManagerList"></div>
+  </section>
+
+  <section class="face-manager" id="faceManagerPanel" aria-label="顔データ管理画面">
+    <div class="face-manager-header">
+      <h2>顔データ管理</h2>
+      <button class="secondary-button" id="closeFaceManagerButton" type="button">一覧へ戻る</button>
+    </div>
+    <p class="hint">
+      人物ごとにOpenMV・XIAOの顔データ登録状態とバックアップ状態を確認できます。
+      「テスト登録」は画面確認用の仮データです。実機への登録・通信は行いません。
+      削除要求も記録のみで、実機やAndroid側のデータは削除されません。
+    </p>
+    <div id="faceManagerPeople"></div>
+  </section>
+
+  <section class="form-panel" id="addForm">
+    <h2>新しい人物を登録</h2>
+
+    <div class="field">
+      <label for="personName">人物名</label>
+      <input type="text" id="personName" placeholder="例：孫悟飯" maxlength="40">
+    </div>
+
+    <div class="field">
+      <label for="battlePower">戦闘力</label>
+      <input type="number" id="battlePower" placeholder="例：12000" min="0" step="1">
+    </div>
+
+    <p class="hint">人物IDは自動で発行されます。</p>
+    <p class="error" id="formError" role="alert"></p>
+
+    <div class="form-actions">
+      <button id="savePersonButton">登録する</button>
+      <button class="cancel-button" id="cancelButton" type="button">キャンセル</button>
+    </div>
+  </section>
+</div>
+
+<section class="form-panel" id="detailForm">
+  <h2>人物詳細・編集</h2>
+
+  <div class="field">
+    <label for="detailId">人物ID（変更できません）</label>
+    <input type="text" id="detailId" readonly>
+  </div>
+
+  <div class="field">
+    <label for="detailName">人物名</label>
+    <input type="text" id="detailName" maxlength="40">
+  </div>
+
+  <div class="field">
+    <label for="detailPower">戦闘力</label>
+    <input type="number" id="detailPower" min="0" step="1">
+  </div>
+
+  <p class="hint" id="detailDates">登録日：未記録 ／ 更新日：未記録</p>
+
+  <section class="face-status-panel" aria-label="顔データ管理状態">
+    <h3>顔データ管理</h3>
+    <div class="device-status">
+      <h4>OpenMV Cam H7 Plus</h4>
+      <div class="status-line"><span>本体登録状態</span><span class="status-value" id="openmvRegistered">未登録</span></div>
+      <div class="status-line"><span>Androidバックアップ</span><span class="status-value" id="openmvBackup">未バックアップ</span></div>
+      <div class="status-dates">
+        <div id="openmvRegisteredAt">最終登録日時：未記録</div>
+        <div id="openmvBackedUpAt">最終バックアップ日時：未記録</div>
+      </div>
+    </div>
+    <div class="device-status">
+      <h4>XIAO ESP32S3 Sense</h4>
+      <div class="status-line"><span>本体登録状態</span><span class="status-value" id="xiaoRegistered">未登録</span></div>
+      <div class="status-line"><span>Androidバックアップ</span><span class="status-value" id="xiaoBackup">未バックアップ</span></div>
+      <div class="status-dates">
+        <div id="xiaoRegisteredAt">最終登録日時：未記録</div>
+        <div id="xiaoBackedUpAt">最終バックアップ日時：未記録</div>
+      </div>
+    </div>
+  </section>
+
+  <p class="error" id="detailError"></p>
+
+  <div class="form-actions">
+    <button id="updatePersonButton">変更を保存</button>
+    <button class="cancel-button" id="closeDetailButton">
+      閉じる
+    </button>
+  </div>
+
+  <button
+    class="danger-button"
+    id="deletePersonButton"
+    style="width:100%; margin-top:12px;">
+    この人物を削除
+  </button>
+</section>
+
+<script>
+const STORAGE_KEY = "scouter_manager_people_v1";
+const NEXT_ID_KEY = "scouter_manager_next_id_v1";
+
+const initialPeople = [
+  { id: "SC0001", name: "孫悟空", battlePower: 8000 },
+  { id: "SC0002", name: "ベジータ", battlePower: 18000 },
+  { id: "SC0003", name: "ピッコロ", battlePower: 3500 }
+];
+
+// 機器ごとの顔データ管理情報の初期値
+function createDefaultFaceData() {
+  return {
+    openmv: {
+      registered: false,
+      backupStatus: "none",
+      registeredAt: null,
+      backedUpAt: null,
+      deletePending: false
+    },
+    xiao: {
+      registered: false,
+      backupStatus: "none",
+      registeredAt: null,
+      backedUpAt: null,
+      deletePending: false
+    },
+    browserRecognition: {
+      descriptors: [],
+      registeredAt: null
+    }
+  };
+}
+
+// 既存データや古いバックアップにも顔データ管理項目を補う
+function normalizePerson(person) {
+  const defaults = createDefaultFaceData();
+  const savedFaceData = person.faceData || {};
+
+  return {
+    ...person,
+    faceData: {
+      openmv: {
+        ...defaults.openmv,
+        ...(savedFaceData.openmv || {})
+      },
+      xiao: {
+        ...defaults.xiao,
+        ...(savedFaceData.xiao || {})
+      },
+      browserRecognition: {
+        ...defaults.browserRecognition,
+        ...(savedFaceData.browserRecognition || {}),
+        descriptors: Array.isArray(savedFaceData.browserRecognition?.descriptors)
+          ? savedFaceData.browserRecognition.descriptors
+          : []
+      }
+    }
+  };
+}
+
+function loadPeople() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved === null) {
+      const firstPeople = initialPeople.map(normalizePerson);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(firstPeople));
+      return firstPeople;
+    }
+    const parsed = JSON.parse(saved);
+    return Array.isArray(parsed)
+      ? parsed.map(normalizePerson)
+      : initialPeople.map(normalizePerson);
+  } catch (error) {
+    alert("保存データを読み込めませんでした。初期データで起動します。");
+    return initialPeople.map(normalizePerson);
+  }
+}
+
+let people = loadPeople();
+
+function savePeople() {
+  people = people.map(normalizePerson);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(people));
+}
+
+function getNextIdNumber() {
+  const storedNext = Number(localStorage.getItem(NEXT_ID_KEY) || "1");
+  const highestExisting = people.reduce((highest, person) => {
+    const match = /^SC(\d{4,})$/.exec(person.id || "");
+    return match ? Math.max(highest, Number(match[1])) : highest;
+  }, 0);
+  return Math.max(storedNext, highestExisting + 1);
+}
+
+function formatDate(value) {
+  if (!value) return "未記録";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "未記録";
+  return date.toLocaleDateString("ja-JP");
+}
+
+function renderPeople() {
+  const root = document.getElementById("people");
+  const search = document.getElementById("search").value.trim().toLowerCase();
+  const filtered = people.filter(person =>
+    person.name.toLowerCase().includes(search) ||
+    person.id.toLowerCase().includes(search)
+  );
+
+  document.getElementById("count").textContent = filtered.length + " PERSONS";
+  root.replaceChildren();
+  renderRecognitionPersonOptions();
+
+  if (filtered.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "hint";
+    empty.textContent = "該当する人物はいません。";
+    root.appendChild(empty);
+    return;
+  }
+
+  filtered.forEach(person => {
+    const card = document.createElement("div");
+    card.className = "person";
+
+    const id = document.createElement("div");
+    id.className = "person-id";
+    id.textContent = person.id;
+
+    const name = document.createElement("div");
+    name.className = "person-name";
+    name.textContent = person.name;
+
+    const power = document.createElement("div");
+    power.className = "power";
+    power.textContent = Number(person.battlePower).toLocaleString("ja-JP");
+
+    const label = document.createElement("div");
+    label.className = "power-label";
+    label.textContent = "戦闘力";
+
+    const dates = document.createElement("div");
+    dates.className = "person-date";
+    dates.textContent =
+      "登録日：" + formatDate(person.createdAt) +
+      " ／ 更新日：" + formatDate(person.updatedAt);
+
+    const detailButton = document.createElement("button");
+    detailButton.className = "detail-button";
+    detailButton.textContent = "詳細・編集";
+    detailButton.addEventListener("click", () => showDetail(person.id));
+
+    card.append(id, name, power, label, dates, detailButton);
+    root.appendChild(card);
+  });
+}
+
+let editingPersonId = null;
+
+function showDetail(id) {
+  const person = people.find(item => item.id === id);
+  if (!person) return;
+
+  editingPersonId = id;
+  document.getElementById("detailId").value = person.id;
+  document.getElementById("detailName").value = person.name;
+  document.getElementById("detailPower").value = person.battlePower;
+  document.getElementById("detailDates").textContent =
+    "登録日：" + formatDate(person.createdAt) +
+    " ／ 更新日：" + formatDate(person.updatedAt);
+  renderFaceDataStatus(person);
+  document.getElementById("detailError").textContent = "";
+  document.getElementById("detailForm").classList.add("visible");
+  document.getElementById("addForm").classList.remove("visible");
+  document.getElementById("faceManagerPanel").classList.remove("visible");
+  document.getElementById("deviceManagerPanel").classList.remove("visible");
+  document.getElementById("detailForm").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function renderFaceDataStatus(person) {
+  const faceData = person.faceData || createDefaultFaceData();
+  const devices = [
+    { key: "openmv", prefix: "openmv" },
+    { key: "xiao", prefix: "xiao" }
+  ];
+  const backupLabels = {
+    none: "未バックアップ",
+    pending: "バックアップ待ち",
+    complete: "完了",
+    error: "エラー"
+  };
+
+  devices.forEach(device => {
+    const data = faceData[device.key] || {};
+    const registeredText = data.registered ? "登録済み" : "未登録";
+    const backupText = backupLabels[data.backupStatus] || "状態不明";
+
+    document.getElementById(device.prefix + "Registered").textContent = registeredText;
+    document.getElementById(device.prefix + "Backup").textContent = backupText;
+    document.getElementById(device.prefix + "RegisteredAt").textContent =
+      "最終登録日時：" + (data.registeredAt ? formatDate(data.registeredAt) : "未記録");
+    document.getElementById(device.prefix + "BackedUpAt").textContent =
+      "最終バックアップ日時：" + (data.backedUpAt ? formatDate(data.backedUpAt) : "未記録");
+  });
+}
+
+
+function renderFaceManager() {
+  const root = document.getElementById("faceManagerPeople");
+  root.replaceChildren();
+
+  if (people.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "empty-message";
+    empty.textContent = "登録されている人物はいません。";
+    root.appendChild(empty);
+    return;
+  }
+
+  const deviceDefinitions = [
+    { key: "openmv", label: "OpenMV Cam H7 Plus" },
+    { key: "xiao", label: "XIAO ESP32S3 Sense" }
+  ];
+  const backupLabels = {
+    none: "未バックアップ",
+    pending: "バックアップ待ち",
+    complete: "完了",
+    error: "エラー"
+  };
+
+  people.forEach(person => {
+    const card = document.createElement("article");
+    card.className = "face-person";
+
+    const heading = document.createElement("h3");
+    heading.textContent = person.name;
+
+    const id = document.createElement("div");
+    id.className = "face-person-id";
+    id.textContent = person.id;
+
+    card.append(heading, id);
+
+    deviceDefinitions.forEach(device => {
+      const data = (person.faceData && person.faceData[device.key]) || {};
+      const row = document.createElement("section");
+      row.className = "face-device-row";
+
+      const title = document.createElement("div");
+      title.className = "face-device-title";
+      title.textContent = device.label;
+
+      const meta = document.createElement("div");
+      meta.className = "face-device-meta";
+      meta.textContent =
+        "本体登録状態：" + (data.registered ? "登録済み" : "未登録") + "\n" +
+        "Androidバックアップ：" + (backupLabels[data.backupStatus] || "状態不明") + "\n" +
+        "最終登録日時：" + formatDate(data.registeredAt) + "\n" +
+        "最終バックアップ日時：" + formatDate(data.backedUpAt) + "\n" +
+        "削除要求：" + (data.deletePending ? "削除待ち（実機未削除）" : "なし");
+      meta.style.whiteSpace = "pre-line";
+
+      const actions = document.createElement("div");
+      actions.className = "face-device-actions";
+
+      const testButton = document.createElement("button");
+      testButton.type = "button";
+      testButton.className = "secondary-button";
+      testButton.textContent = data.registered ? "テスト登録を解除" : "テスト登録する";
+      testButton.addEventListener("click", () => {
+        if (data.deletePending) {
+          alert("削除要求中はテスト登録状態を変更できません。先に削除要求を取り消してください。");
+          return;
+        }
+
+        if (!data.registered) {
+          const accepted = confirm(
+            person.id + "：" + person.name + "\n" +
+            device.label + " をテスト登録状態にしますか？\n\n" +
+            "これは画面確認用の仮データです。実機への登録は行いません。"
+          );
+          if (!accepted) return;
+
+          data.registered = true;
+          data.registeredAt = new Date().toISOString();
+          data.backupStatus = "pending";
+          data.backedUpAt = null;
+        } else {
+          const accepted = confirm(
+            person.id + "：" + person.name + "\n" +
+            device.label + " のテスト登録状態を解除しますか？\n\n" +
+            "実機やAndroid側のデータには影響しません。"
+          );
+          if (!accepted) return;
+
+          data.registered = false;
+          data.registeredAt = null;
+          data.backupStatus = "none";
+          data.backedUpAt = null;
+        }
+
+        savePeople();
+        renderFaceManager();
+      });
+
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.className = data.deletePending ? "pending-button" : "danger-button";
+      deleteButton.textContent = data.deletePending ? "削除要求を取り消す" : "削除を要求";
+      deleteButton.addEventListener("click", () => {
+        if (data.deletePending) {
+          if (!confirm(person.id + " " + device.label + " の削除要求を取り消しますか？")) return;
+          data.deletePending = false;
+          savePeople();
+          renderFaceManager();
+          return;
+        }
+
+        if (!data.registered && data.backupStatus === "none") {
+          alert("この機器には削除対象の顔データが登録されていません。");
+          return;
+        }
+
+        const accepted = confirm(
+          person.id + "：" + person.name + "\n" +
+          device.label + " の顔データ削除を要求しますか？\n\n" +
+          "現在はUSB通信が未実装のため、削除要求だけを保存します。\n" +
+          "本体およびAndroid側のデータは、この操作では削除されません。"
+        );
+        if (!accepted) return;
+
+        data.deletePending = true;
+        savePeople();
+        renderFaceManager();
+        alert("削除要求を保存しました。実機データはまだ削除されていません。");
+      });
+
+      actions.append(testButton, deleteButton);
+      row.append(title, meta, actions);
+      card.appendChild(row);
+    });
+
+    root.appendChild(card);
+  });
+}
+
+function openFaceManager() {
+  document.getElementById("addForm").classList.remove("visible");
+  document.getElementById("detailForm").classList.remove("visible");
+  document.getElementById("deviceManagerPanel").classList.remove("visible");
+  document.getElementById("testManagerPanel").classList.remove("visible");
+  document.getElementById("faceManagerPanel").classList.add("visible");
+  renderFaceManager();
+  document.getElementById("faceManagerPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function closeFaceManager() {
+  document.getElementById("faceManagerPanel").classList.remove("visible");
+  document.querySelector(".toolbar").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function closeDetailForm() {
+  editingPersonId = null;
+  document.getElementById("detailForm").classList.remove("visible");
+  document.getElementById("detailError").textContent = "";
+}
+
+function updatePerson() {
+  const person = people.find(item => item.id === editingPersonId);
+  if (!person) return;
+
+  const name = document.getElementById("detailName").value.trim();
+  const powerText = document.getElementById("detailPower").value.trim();
+  const error = document.getElementById("detailError");
+
+  if (!name) {
+    error.textContent = "人物名を入力してください。";
+    return;
+  }
+  if (powerText === "" || !Number.isSafeInteger(Number(powerText)) || Number(powerText) < 0) {
+    error.textContent = "戦闘力は0以上の整数で入力してください。";
+    return;
+  }
+
+  person.name = name;
+  person.battlePower = Number(powerText);
+  person.updatedAt = new Date().toISOString();
+  savePeople();
+  closeDetailForm();
+  renderPeople();
+  alert(person.id + " の情報を更新しました。");
+}
+
+function deletePerson() {
+  const person = people.find(item => item.id === editingPersonId);
+  if (!person) return;
+
+  const confirmed = confirm(
+    "次の人物を削除しますか？\n\n" +
+    person.id + "：" + person.name + "\nこの操作は取り消せません。"
+  );
+  if (!confirmed) return;
+
+  people = people.filter(item => item.id !== editingPersonId);
+  savePeople();
+  closeDetailForm();
+  renderPeople();
+  alert(person.id + "「" + person.name + "」を削除しました。");
+}
+
+function openAddForm() {
+  document.getElementById("faceManagerPanel").classList.remove("visible");
+  document.getElementById("deviceManagerPanel").classList.remove("visible");
+  document.getElementById("addForm").classList.add("visible");
+  document.getElementById("formError").textContent = "";
+  document.getElementById("personName").focus();
+}
+
+function closeAddForm() {
+  document.getElementById("addForm").classList.remove("visible");
+  document.getElementById("personName").value = "";
+  document.getElementById("battlePower").value = "";
+  document.getElementById("formError").textContent = "";
+}
+
+function addPerson() {
+  const name = document.getElementById("personName").value.trim();
+  const powerText = document.getElementById("battlePower").value.trim();
+  const error = document.getElementById("formError");
+
+  if (!name) {
+    error.textContent = "人物名を入力してください。";
+    return;
+  }
+  if (powerText === "" || !Number.isSafeInteger(Number(powerText)) || Number(powerText) < 0) {
+    error.textContent = "戦闘力は0以上の整数で入力してください。";
+    return;
+  }
+
+  const nextNumber = getNextIdNumber();
+  const newId = "SC" + String(nextNumber).padStart(4, "0");
+  const now = new Date().toISOString();
+  const newPerson = {
+    id: newId,
+    name: name,
+    battlePower: Number(powerText),
+    createdAt: now,
+    updatedAt: now,
+    faceData: createDefaultFaceData()
+  };
+
+  people.push(newPerson);
+  localStorage.setItem(NEXT_ID_KEY, String(nextNumber + 1));
+  savePeople();
+  closeAddForm();
+  document.getElementById("search").value = "";
+  renderPeople();
+  alert(newId + "「" + name + "」を登録しました。");
+}
+
+// 人物データのバックアップ
+function backupPeople() {
+  try {
+    const savedPeople = localStorage.getItem(STORAGE_KEY);
+
+    if (savedPeople === null) {
+      alert("バックアップする人物データがありません。");
+      return;
+    }
+
+    const backupData = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      people: JSON.parse(savedPeople),
+      nextId: localStorage.getItem(NEXT_ID_KEY)
+    };
+
+    const blob = new Blob(
+      [JSON.stringify(backupData, null, 2)],
+      { type: "application/json" }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    const date = new Date().toISOString().slice(0, 10);
+
+    link.href = url;
+    link.download = "scouter_backup_" + date + ".json";
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    URL.revokeObjectURL(url);
+
+    alert("人物データのバックアップが完了しました。");
+
+  } catch (error) {
+    alert("バックアップに失敗しました。");
+    console.error(error);
+  }
+}
+
+function restorePeople() {
+  const fileInput = document.getElementById("restoreFile");
+  fileInput.click();
+}
+
+function handleRestoreFile(event) {
+  const file = event.target.files[0];
+
+  if (!file) {
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = function () {
+    try {
+      const backupData = JSON.parse(reader.result);
+
+      if (
+        backupData.version !== 1 ||
+        !Array.isArray(backupData.people) ||
+        backupData.people.length === 0
+      ) {
+        throw new Error("バックアップ形式が正しくありません。");
+      }
+
+      // 古いバックアップにも顔データ管理項目を補って復元する
+      const restoredPeople = backupData.people.map(normalizePerson);
+
+      const ids = new Set();
+
+      for (const person of restoredPeople) {
+        if (
+          typeof person.id !== "string" ||
+          !/^SC\d{4,}$/.test(person.id) ||
+          typeof person.name !== "string" ||
+          person.name.trim() === "" ||
+          !Number.isSafeInteger(person.battlePower) ||
+          person.battlePower < 0 ||
+          ids.has(person.id)
+        ) {
+          throw new Error("人物データに不正な内容があります。");
+        }
+
+        ids.add(person.id);
+      }
+
+      const highestId = restoredPeople.reduce((highest, person) => {
+        return Math.max(highest, Number(person.id.slice(2)));
+      }, 0);
+
+      const backupNextId = Number(backupData.nextId);
+      const nextId = Number.isSafeInteger(backupNextId) && backupNextId > 0
+        ? Math.max(backupNextId, highestId + 1)
+        : highestId + 1;
+
+      if (!confirm(
+        "現在の人物データを置き換えて復元します。\n" +
+        restoredPeople.length + "人のデータを復元します。\n\n" +
+        "よろしいですか？"
+      )) {
+        return;
+      }
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(restoredPeople));
+      localStorage.setItem(NEXT_ID_KEY, String(nextId));
+
+      people = restoredPeople;
+      document.getElementById("search").value = "";
+      renderPeople();
+
+      alert("人物データの復元が完了しました。");
+
+    } catch (error) {
+      alert("復元に失敗しました。\n" + error.message);
+    } finally {
+      fileInput.value = "";
+    }
+  };
+
+  reader.onerror = function () {
+    alert("ファイルを読み込めませんでした。");
+    fileInput.value = "";
+  };
+
+  reader.readAsText(file, "UTF-8");
+}
+
+// 機器管理用データ（人物データとは別のlocalStorageキーで保存）
+const DEVICE_STORAGE_KEY = "scouter_manager_devices_v1";
+
+const defaultDevices = [
+  {
+    id: "OPENMV-01",
+    name: "OpenMV Cam H7 Plus",
+    type: "OpenMV Cam H7 Plus",
+    connectionStatus: "未接続（実機通信未実装）",
+    lastCommunicationAt: null,
+    sdStatus: "未確認"
+  },
+  {
+    id: "XIAO-01",
+    name: "XIAO ESP32S3 Sense",
+    type: "XIAO ESP32S3 Sense",
+    role: "スカウター候補機器",
+    connectionStatus: "未接続（実機通信未実装）",
+    lastCommunicationAt: null,
+    sdStatus: "未確認"
+  },
+  {
+    id: "TABLET-01",
+    name: "LAVIE T7",
+    type: "Androidタブレット",
+    role: "管理端末・テスト端末",
+    connectionStatus: "管理端末（テスト用）",
+    lastCommunicationAt: null,
+    sdStatus: "対象外"
+  }
+];
+
+function loadDevices() {
+  try {
+    const saved = localStorage.getItem(DEVICE_STORAGE_KEY);
+    if (!saved) {
+      localStorage.setItem(DEVICE_STORAGE_KEY, JSON.stringify(defaultDevices));
+      return defaultDevices.map(device => ({ ...device }));
+    }
+    const parsed = JSON.parse(saved);
+    if (!Array.isArray(parsed)) throw new Error("機器データ形式が不正です。");
+    const merged = parsed.map(device => ({
+      ...device,
+      role: device.role || "スカウター候補機器"
+    }));
+    if (!merged.some(device => device.id === "TABLET-01")) {
+      merged.push({ ...defaultDevices.find(device => device.id === "TABLET-01") });
+      localStorage.setItem(DEVICE_STORAGE_KEY, JSON.stringify(merged));
+    }
+    return merged;
+  } catch (error) {
+    alert("機器情報を読み込めませんでした。初期設定で表示します。");
+    return defaultDevices.map(device => ({ ...device }));
+  }
+}
+
+let devices = loadDevices();
+
+function saveDevices() {
+  localStorage.setItem(DEVICE_STORAGE_KEY, JSON.stringify(devices));
+}
+
+function renderDeviceManager() {
+  const root = document.getElementById("deviceManagerList");
+  root.replaceChildren();
+
+  devices.forEach((device, index) => {
+    const card = document.createElement("article");
+    card.className = "device-card";
+
+    const heading = document.createElement("h3");
+    heading.textContent = device.name;
+
+    const id = document.createElement("div");
+    id.className = "person-id";
+    id.textContent = "機器管理ID：" + device.id;
+
+    const details = document.createElement("div");
+    details.innerHTML = `
+      <div class="device-info-line"><span>機器種別</span><span>${escapeDeviceText(device.type)}</span></div>
+      <div class="device-info-line"><span>役割</span><span>${escapeDeviceText(device.role || "スカウター候補機器")}</span></div>
+      <div class="device-info-line"><span>接続状態</span><span>${escapeDeviceText(device.connectionStatus)}</span></div>
+      <div class="device-info-line"><span>最終通信日時</span><span>${device.lastCommunicationAt ? formatDateTime(device.lastCommunicationAt) : "未記録"}</span></div>
+      <div class="device-info-line"><span>microSDカード</span><span>${escapeDeviceText(device.sdStatus)}</span></div>
+    `;
+
+    const editArea = document.createElement("div");
+    editArea.className = "device-edit-grid";
+
+    const nameLabel = document.createElement("label");
+    nameLabel.textContent = "機器名";
+    const nameInput = document.createElement("input");
+    nameInput.type = "text";
+    nameInput.maxLength = 40;
+    nameInput.value = device.name;
+    nameLabel.appendChild(nameInput);
+
+    const sdLabel = document.createElement("label");
+    sdLabel.textContent = "microSDカード状態（管理用）";
+    const sdSelect = document.createElement("select");
+    ["未確認", "未挿入", "挿入済み（未検査）", "正常（テスト設定）", "エラー（テスト設定）"].forEach(value => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = value;
+      sdSelect.appendChild(option);
+    });
+    sdSelect.value = device.sdStatus;
+    if (device.id === "TABLET-01") {
+      sdSelect.disabled = true;
+      sdLabel.querySelector("label");
+      sdLabel.firstChild.textContent = "microSDカード状態（この端末では管理対象外）";
+    }
+    sdLabel.appendChild(sdSelect);
+
+    const saveButton = document.createElement("button");
+    saveButton.type = "button";
+    saveButton.className = "secondary-button";
+    saveButton.textContent = "機器情報を保存";
+    saveButton.addEventListener("click", () => {
+      const newName = nameInput.value.trim();
+      if (!newName) {
+        alert("機器名を入力してください。");
+        return;
+      }
+      devices[index].name = newName;
+      devices[index].sdStatus = sdSelect.value;
+      saveDevices();
+      renderDeviceManager();
+      alert("機器情報を保存しました。");
+    });
+
+    editArea.append(nameLabel, sdLabel, saveButton);
+    card.append(heading, id, details, editArea);
+    root.appendChild(card);
+  });
+}
+
+function escapeDeviceText(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+}
+
+function formatDateTime(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "未記録";
+  return date.toLocaleString("ja-JP");
+}
+
+function openDeviceManager() {
+  document.getElementById("addForm").classList.remove("visible");
+  document.getElementById("detailForm").classList.remove("visible");
+  document.getElementById("faceManagerPanel").classList.remove("visible");
+  document.getElementById("testManagerPanel").classList.remove("visible");
+  document.getElementById("deviceManagerPanel").classList.add("visible");
+  renderDeviceManager();
+  document.getElementById("deviceManagerPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function closeDeviceManager() {
+  document.getElementById("deviceManagerPanel").classList.remove("visible");
+  document.querySelector(".toolbar").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+
+// 開発・テスト管理（チェックリストの記録。実機テストの実行機能ではありません）
+const TEST_STORAGE_KEY = "scouter_manager_test_records_v1";
+const testDefinitions = [
+  { id: "tablet-ui", title: "管理画面の表示・操作確認", group: "LAVIE T7（管理端末）", detail: "人物一覧、機器管理、顔データ管理がタブレットで操作できるか確認" },
+  { id: "tablet-save", title: "データ保存・再読み込み確認", group: "LAVIE T7（管理端末）", detail: "人物情報・機器情報が保存後も残るか確認" },
+  { id: "tablet-camera", title: "カメラ利用確認", group: "LAVIE T7（管理端末）", detail: "ブラウザーからカメラを利用できるか確認（実際のカメラ試験は別途実施）" },
+  { id: "openmv-face", title: "顔データ形式・登録手順の検証", group: "OpenMV Cam H7 Plus", detail: "実機接続後に顔データ生成・登録方法を検証" },
+  { id: "openmv-storage", title: "microSD保存・読み出し検証", group: "OpenMV Cam H7 Plus", detail: "実機接続後に保存先・ファイル構成・読み出しを検証" },
+  { id: "xiao-face", title: "顔データ形式・登録手順の検証", group: "XIAO ESP32S3 Sense", detail: "実機接続後に顔データ生成・登録方法を検証" },
+  { id: "xiao-storage", title: "microSD保存・読み出し検証", group: "XIAO ESP32S3 Sense", detail: "実機接続後に保存先・ファイル構成・読み出しを検証" },
+  { id: "device-communication", title: "管理端末との通信確認", group: "実機共通", detail: "USBまたは無線通信を実装した後に接続・送受信を検証" },
+  { id: "oled-display", title: "透明OLED表示確認", group: "実機共通", detail: "OLED接続後に認識結果・人物情報の表示を検証" }
+];
+
+function loadTestRecords() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(TEST_STORAGE_KEY) || "{}");
+    return saved && typeof saved === "object" ? saved : {};
+  } catch (_) { return {}; }
+}
+
+let testRecords = loadTestRecords();
+
+function renderTestManager() {
+  const root = document.getElementById("testManagerList");
+  root.replaceChildren();
+  const groups = [...new Set(testDefinitions.map(item => item.group))];
+  groups.forEach(groupName => {
+    const section = document.createElement("section");
+    section.className = "test-category";
+    const heading = document.createElement("h3");
+    heading.textContent = groupName;
+    section.appendChild(heading);
+    testDefinitions.filter(item => item.group === groupName).forEach(item => {
+      const row = document.createElement("div");
+      row.className = "test-item";
+      const description = document.createElement("div");
+      const title = document.createElement("strong");
+      title.textContent = item.title;
+      const detail = document.createElement("small");
+      detail.textContent = item.detail;
+      description.append(title, detail);
+      const actionArea = document.createElement("div");
+      actionArea.className = "test-status";
+      const status = document.createElement("div");
+      const record = testRecords[item.id];
+      status.textContent = record ? "記録済み：" + formatDateTime(record.completedAt) : "未確認";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = record ? "secondary-button" : "";
+      button.textContent = record ? "記録を解除" : "確認済みとして記録";
+      button.addEventListener("click", () => {
+        if (testRecords[item.id]) {
+          delete testRecords[item.id];
+        } else {
+          if (!confirm("「" + item.title + "」を確認済みとして記録しますか？\n\nこれはチェックリストへの記録であり、実機テストの実行・成功を自動判定するものではありません。")) return;
+          testRecords[item.id] = { completedAt: new Date().toISOString() };
+        }
+        localStorage.setItem(TEST_STORAGE_KEY, JSON.stringify(testRecords));
+        renderTestManager();
+      });
+      actionArea.append(status, button);
+      row.append(description, actionArea);
+      section.appendChild(row);
+    });
+    root.appendChild(section);
+  });
+}
+
+function openTestManager() {
+  ["addForm", "detailForm", "faceManagerPanel", "deviceManagerPanel"].forEach(id => document.getElementById(id).classList.remove("visible"));
+  document.getElementById("testManagerPanel").classList.add("visible");
+  renderTestManager();
+  document.getElementById("testManagerPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function closeTestManager() {
+  stopCamera();
+  document.getElementById("testManagerPanel").classList.remove("visible");
+  document.querySelector(".toolbar").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// LAVIE T7のブラウザーからカメラ映像を取得するテスト
+let cameraStream = null;
+async function startCamera(facingMode) {
+  const video = document.getElementById("cameraPreview");
+  const message = document.getElementById("cameraMessage");
+  stopCamera();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    message.textContent = "このブラウザーではカメラ機能を利用できません。HTTPSのページを対応ブラウザーで開いているか確認してください。";
+    message.classList.add("camera-warning");
+    return;
+  }
+  message.classList.remove("camera-warning");
+  message.textContent = "カメラへのアクセスを要求しています。許可を求められたら「許可」を選択してください。";
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } }
+    });
+    video.srcObject = cameraStream;
+    await video.play();
+    const track = cameraStream.getVideoTracks()[0];
+    const settings = track && track.getSettings ? track.getSettings() : {};
+    const label = track && track.label ? track.label : (facingMode === "environment" ? "背面カメラ" : "前面カメラ");
+    message.textContent = `カメラ映像を取得できました。\n使用中：「${label}」\n映像サイズ：${settings.width || "不明"} × ${settings.height || "不明"}\n「顔検出を開始」を押すと顔の位置を検出します。`;
+  } catch (error) {
+    cameraStream = null;
+    video.srcObject = null;
+    let reason = error && error.message ? error.message : String(error);
+    if (error && error.name === "NotAllowedError") reason = "カメラの使用が許可されませんでした。ブラウザーのサイト設定でカメラを許可してください。";
+    else if (error && error.name === "NotFoundError") reason = "指定した向きのカメラが見つかりませんでした。もう一方のカメラも試してください。";
+    else if (error && error.name === "NotReadableError") reason = "カメラを他のアプリが使用中か、端末側でカメラを利用できません。";
+    else if (error && error.name === "OverconstrainedError") reason = "指定したカメラ条件に対応できませんでした。別のカメラを試してください。";
+    message.textContent = "カメラを起動できませんでした。\n" + reason + "\nエラー名：" + (error && error.name ? error.name : "不明");
+    message.classList.add("camera-warning");
+  }
+}
+
+function stopCamera() {
+  if (window.stopFaceRecognition) window.stopFaceRecognition();
+  if (window.stopFaceDetection) window.stopFaceDetection();
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(track => track.stop());
+    cameraStream = null;
+  }
+  const video = document.getElementById("cameraPreview");
+  if (video) video.srcObject = null;
+  const message = document.getElementById("cameraMessage");
+  if (message) {
+    message.classList.remove("camera-warning");
+    message.textContent = "カメラは停止中です。";
+  }
+}
+
+document.getElementById("startBackCameraButton").addEventListener("click", () => startCamera("environment"));
+document.getElementById("startFrontCameraButton").addEventListener("click", () => startCamera("user"));
+document.getElementById("stopCameraButton").addEventListener("click", stopCamera);
+
+ document.getElementById("restoreButton").addEventListener("click", restorePeople);
+document.getElementById("restoreFile").addEventListener("change", handleRestoreFile);
+document.getElementById("search").addEventListener("input", renderPeople);
+document.getElementById("backupButton").addEventListener("click", backupPeople);
+document.getElementById("openAddButton").addEventListener("click", openAddForm);
+document.getElementById("savePersonButton").addEventListener("click", addPerson);
+document.getElementById("cancelButton").addEventListener("click", closeAddForm);
+
+// 詳細・編集画面のボタン
+document.getElementById("updatePersonButton").addEventListener("click", updatePerson);
+document.getElementById("closeDetailButton").addEventListener("click", closeDetailForm);
+document.getElementById("deletePersonButton").addEventListener("click", deletePerson);
+document.getElementById("openFaceManagerButton").addEventListener("click", openFaceManager);
+document.getElementById("closeFaceManagerButton").addEventListener("click", closeFaceManager);
+document.getElementById("openDeviceManagerButton").addEventListener("click", openDeviceManager);
+document.getElementById("closeDeviceManagerButton").addEventListener("click", closeDeviceManager);
+document.getElementById("openTestManagerButton").addEventListener("click", openTestManager);
+document.getElementById("closeTestManagerButton").addEventListener("click", closeTestManager);
+
+// ブラウザー内の顔認識（顔画像ではなく128次元の特徴データを保存）
+const FACE_RECOGNITION_MODEL_URL = "https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights";
+const FACE_RECOGNITION_STORAGE_NOTE = "顔の特徴データは、この端末・このブラウザー内に保存されます。別端末や別ブラウザーとは自動共有されません。";
+let faceApiScriptPromise = null;
+let faceRecognitionModelsReady = false;
+let faceRecognitionRunning = false;
+let faceRecognitionBusy = false;
+let faceRecognitionTimer = null;
+const FACE_MATCH_THRESHOLD = 0.55;
+
+function renderRecognitionPersonOptions() {
+  const select = document.getElementById("recognitionPersonSelect");
+  if (!select) return;
+  const previous = select.value;
+  select.replaceChildren();
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = "人物を選択してください";
+  select.appendChild(placeholder);
+  people.forEach(person => {
+    const option = document.createElement("option");
+    option.value = person.id;
+    const faceData = person.faceData?.browserRecognition;
+    option.textContent = person.name + "（" + person.id + "）" +
+      (faceData?.descriptors?.length ? "［顔登録済み］" : "［未登録］");
+    select.appendChild(option);
+  });
+  if (people.some(person => person.id === previous)) select.value = previous;
+}
+
+function loadFaceApiScript() {
+  if (window.faceapi) return Promise.resolve(window.faceapi);
+  if (faceApiScriptPromise) return faceApiScriptPromise;
+  faceApiScriptPromise = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js";
+    script.async = true;
+    script.onload = () => window.faceapi ? resolve(window.faceapi) : reject(new Error("顔認識ライブラリを初期化できませんでした。"));
+    script.onerror = () => reject(new Error("顔認識ライブラリを読み込めませんでした。インターネット接続を確認してください。"));
+    document.head.appendChild(script);
+  });
+  return faceApiScriptPromise;
+}
+
+async function loadFaceRecognitionModels() {
+  const status = document.getElementById("recognitionStatus");
+  if (faceRecognitionModelsReady) return window.faceapi;
+  status.textContent = "顔認識ライブラリと学習モデルを読み込んでいます。初回は少し時間がかかります。";
+  const faceapi = await loadFaceApiScript();
+  await Promise.all([
+    faceapi.nets.tinyFaceDetector.loadFromUri(FACE_RECOGNITION_MODEL_URL),
+    faceapi.nets.faceLandmark68TinyNet.loadFromUri(FACE_RECOGNITION_MODEL_URL),
+    faceapi.nets.faceRecognitionNet.loadFromUri(FACE_RECOGNITION_MODEL_URL)
+  ]);
+  faceRecognitionModelsReady = true;
+  return faceapi;
+}
+
+function getRecognitionOptions(faceapi) {
+  return new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 });
+}
+
+function waitForRecognitionSample(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function enrollSelectedFace() {
+  const status = document.getElementById("recognitionStatus");
+  const personId = document.getElementById("recognitionPersonSelect").value;
+  const person = people.find(item => item.id === personId);
+  const video = document.getElementById("cameraPreview");
+  if (!person) {
+    status.textContent = "先に顔データを登録する人物を選択してください。";
+    return;
+  }
+  if (!cameraStream || !video.videoWidth) {
+    status.textContent = "先に背面カメラまたは前面カメラを起動してください。";
+    return;
+  }
+  const current = person.faceData.browserRecognition;
+  if (current.descriptors.length && !confirm(person.name + " の顔データを新しいデータに置き換えますか？")) return;
+
+  const button = document.getElementById("enrollFaceButton");
+  button.disabled = true;
+  try {
+    const faceapi = await loadFaceRecognitionModels();
+    const descriptors = [];
+    for (let i = 0; i < 3; i++) {
+      status.textContent = "「" + person.name + "」の顔を登録しています（" + (i + 1) + "/3）。画面中央を見て、顔を明るく映してください。";
+      const results = await faceapi.detectAllFaces(video, getRecognitionOptions(faceapi))
+        .withFaceLandmarks(true)
+        .withFaceDescriptors();
+      if (results.length !== 1) {
+        throw new Error(results.length === 0
+          ? "顔を検出できませんでした。顔を正面に向け、明るい場所で再試行してください。"
+          : "複数の顔が映っています。登録する人だけが映る状態にしてください。");
+      }
+      descriptors.push(Array.from(results[0].descriptor));
+      if (i < 2) await waitForRecognitionSample(700);
+    }
+    person.faceData.browserRecognition = {
+      descriptors,
+      registeredAt: new Date().toISOString()
+    };
+    savePeople();
+    renderPeople();
+    renderRecognitionPersonOptions();
+    document.getElementById("recognitionPersonSelect").value = person.id;
+    status.textContent = person.name + " の顔データを登録しました（特徴データ3件）。\n" + FACE_RECOGNITION_STORAGE_NOTE;
+  } catch (error) {
+    status.textContent = "顔データを登録できませんでした。\n" + (error?.message || String(error));
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function calculateFaceDistance(a, b) {
+  let sum = 0;
+  for (let i = 0; i < Math.min(a.length, b.length); i++) {
+    const difference = a[i] - b[i];
+    sum += difference * difference;
+  }
+  return Math.sqrt(sum);
+}
+
+function findRecognizedPerson(descriptor) {
+  let best = { person: null, distance: Infinity };
+  for (const person of people) {
+    const savedDescriptors = person.faceData?.browserRecognition?.descriptors || [];
+    for (const saved of savedDescriptors) {
+      if (!Array.isArray(saved) || saved.length !== descriptor.length) continue;
+      const distance = calculateFaceDistance(descriptor, saved);
+      if (distance < best.distance) best = { person, distance };
+    }
+  }
+  if (!best.person || best.distance > FACE_MATCH_THRESHOLD) {
+    return {
+      name: "未登録",
+      id: null,
+      battlePower: null,
+      distance: best.distance,
+      matched: false
+    };
+  }
+  return {
+    name: best.person.name,
+    id: best.person.id,
+    battlePower: best.person.battlePower ?? null,
+    distance: best.distance,
+    matched: true
+  };
+}
+
+
+function drawRecognitionResults(results) {
+  const video = document.getElementById("cameraPreview");
+  const canvas = document.getElementById("faceOverlay");
+
+  if (!video || !canvas) return;
+
+  const context = canvas.getContext("2d");
+  const rect = video.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+
+  const width = Math.max(1, Math.round(rect.width * dpr));
+  const height = Math.max(1, Math.round(rect.height * dpr));
+
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+
+  context.clearRect(0, 0, width, height);
+
+  if (!video.videoWidth || !video.videoHeight) return;
+
+  const scale = Math.min(
+    width / video.videoWidth,
+    height / video.videoHeight
+  );
+
+  const offsetX = (width - video.videoWidth * scale) / 2;
+  const offsetY = (height - video.videoHeight * scale) / 2;
+
+  // スカウター風の角丸パネルを描画する補助関数
+  function drawRoundedPanel(x, y, panelWidth, panelHeight, radius) {
+    const r = Math.min(radius, panelWidth / 2, panelHeight / 2);
+    context.beginPath();
+    context.moveTo(x + r, y);
+    context.lineTo(x + panelWidth - r, y);
+    context.quadraticCurveTo(x + panelWidth, y, x + panelWidth, y + r);
+    context.lineTo(x + panelWidth, y + panelHeight - r);
+    context.quadraticCurveTo(x + panelWidth, y + panelHeight, x + panelWidth - r, y + panelHeight);
+    context.lineTo(x + r, y + panelHeight);
+    context.quadraticCurveTo(x, y + panelHeight, x, y + panelHeight - r);
+    context.lineTo(x, y + r);
+    context.quadraticCurveTo(x, y, x + r, y);
+    context.closePath();
+    context.fill();
+  }
+
+  results.forEach(result => {
+    const box = result.detection?.detection?.box;
+    if (!box || typeof box.x !== "number") {
+      console.warn("顔の位置情報を取得できませんでした:", result.detection);
+      return;
+    }
+
+    const x = offsetX + box.x * scale;
+    const y = offsetY + box.y * scale;
+    const w = box.width * scale;
+    const h = box.height * scale;
+    const matched = result.match.matched;
+    const accentColor = matched ? "#35f2a1" : "#ffbd59";
+
+    // 顔の認識枠
+    context.save();
+    context.strokeStyle = accentColor;
+    context.lineWidth = Math.max(2, 2.5 * dpr);
+    context.shadowColor = accentColor;
+    context.shadowBlur = 8 * dpr;
+    context.strokeRect(x, y, w, h);
+    context.restore();
+
+    // 情報パネルの内容
+    const nameLabel = result.match.name || "未登録";
+    const hasBattlePower = matched && result.match.battlePower != null;
+    const powerLabel = hasBattlePower
+      ? Number(result.match.battlePower).toLocaleString("ja-JP")
+      : "未登録データ";
+
+    const paddingX = 10 * dpr;
+    const panelWidth = Math.max(150 * dpr, 10 * dpr + Math.max(
+      (() => {
+        context.font = "bold " + (14 * dpr) + "px sans-serif";
+        return context.measureText(nameLabel).width;
+      })(),
+      (() => {
+        context.font = "bold " + (17 * dpr) + "px sans-serif";
+        return context.measureText(powerLabel).width;
+      })()
+    ) + paddingX);
+    const panelHeight = 65 * dpr;
+    const panelX = Math.max(4 * dpr, Math.min(x, width - panelWidth - 4 * dpr));
+    const preferredY = y - panelHeight - 7 * dpr;
+    const panelY = preferredY >= 4 * dpr
+      ? preferredY
+      : Math.min(height - panelHeight - 4 * dpr, y + h + 7 * dpr);
+
+    // パネル背景とアクセントライン
+    context.save();
+    context.shadowColor = accentColor;
+    context.shadowBlur = 10 * dpr;
+    context.fillStyle = "rgba(5, 18, 28, 0.94)";
+    drawRoundedPanel(panelX, panelY, panelWidth, panelHeight, 7 * dpr);
+    context.restore();
+
+    context.fillStyle = accentColor;
+    drawRoundedPanel(panelX, panelY, 4 * dpr, panelHeight, 2 * dpr);
+
+    // 上段：識別ステータス
+    context.textAlign = "left";
+    context.textBaseline = "alphabetic";
+    context.font = "bold " + (9 * dpr) + "px sans-serif";
+    context.fillStyle = accentColor;
+    context.fillText(matched ? "SCOUTER / IDENTIFIED" : "SCOUTER / UNKNOWN", panelX + paddingX, panelY + 14 * dpr);
+
+    // 中段：人物名
+    context.font = "bold " + (14 * dpr) + "px sans-serif";
+    context.fillStyle = "#ffffff";
+    context.fillText(nameLabel, panelX + paddingX, panelY + 33 * dpr, panelWidth - paddingX - 6 * dpr);
+
+    // 下段：戦闘力
+    context.font = "bold " + (9 * dpr) + "px sans-serif";
+    context.fillStyle = "#8db8c9";
+    context.fillText("POWER", panelX + paddingX, panelY + 53 * dpr);
+    context.font = "bold " + (17 * dpr) + "px sans-serif";
+    context.fillStyle = hasBattlePower ? "#ffe66d" : "#ffbd59";
+    context.textAlign = "right";
+    context.fillText(powerLabel, panelX + panelWidth - 9 * dpr, panelY + 54 * dpr, panelWidth - 58 * dpr);
+    context.textAlign = "left";
+  });
+}
+
+async function runFaceRecognitionFrame() {
+  if (!faceRecognitionRunning || faceRecognitionBusy) return;
+  const video = document.getElementById("cameraPreview");
+  if (!video.srcObject || video.readyState < 2) {
+    faceRecognitionTimer = setTimeout(runFaceRecognitionFrame, 300);
+    return;
+  }
+  faceRecognitionBusy = true;
+  try {
+    const faceapi = window.faceapi;
+    const detections = await faceapi.detectAllFaces(video, getRecognitionOptions(faceapi))
+      .withFaceLandmarks(true)
+      .withFaceDescriptors();
+    if (!faceRecognitionRunning) return;
+    const results = detections.map(detection => ({
+      detection,
+      match: findRecognizedPerson(detection.descriptor)
+    }));
+    drawRecognitionResults(results);
+    const recognized = results.filter(item => item.match.matched);
+    const unknown = results.length - recognized.length;
+    const summary = results.length === 0
+      ? "顔を探しています。カメラに顔を映してください。"
+      : "検出：" + results.length + "人 ／ 登録済み：" + recognized.length + "人 ／ 未登録：" + unknown + "人\n" +
+        results.map(item => item.match.name + (item.match.matched ? "（" + item.match.id + "）" : "")).join("、");
+    document.getElementById("recognitionStatus").textContent = summary;
+  } catch (error) {
+    const errorMessage = error?.message || String(error);
+    stopFaceRecognition();
+
+    document.getElementById("recognitionStatus").textContent =
+      "顔認識中にエラーが発生しました。\n" + errorMessage;
+
+    console.error("顔認識エラー:", error);
+    return;
+  } finally {
+    faceRecognitionBusy = false;
+  }
+  if (faceRecognitionRunning) faceRecognitionTimer = setTimeout(runFaceRecognitionFrame, 350);
+}
+
+async function startFaceRecognition() {
+  const status = document.getElementById("recognitionStatus");
+  const video = document.getElementById("cameraPreview");
+  if (!cameraStream || !video.videoWidth) {
+    status.textContent = "先にカメラを起動してください。";
+    return;
+  }
+  const registeredCount = people.filter(person => person.faceData?.browserRecognition?.descriptors?.length).length;
+  if (registeredCount === 0) {
+    status.textContent = "顔データが登録されていません。人物を選択し、「選択した人物の顔を登録」を先に実行してください。";
+    return;
+  }
+  if (faceRecognitionRunning) return;
+  if (window.stopFaceDetection) window.stopFaceDetection();
+  const button = document.getElementById("startRecognitionButton");
+  button.disabled = true;
+  try {
+    await loadFaceRecognitionModels();
+    faceRecognitionRunning = true;
+    status.textContent = "顔認識を開始しました。登録済み人物と照合しています。";
+    runFaceRecognitionFrame();
+  } catch (error) {
+    status.textContent = "顔認識を開始できませんでした。\n" + (error?.message || String(error));
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function stopFaceRecognition() {
+  console.trace("顔認識停止処理が呼び出されました");
+
+  faceRecognitionRunning = false;
+  if (faceRecognitionTimer) clearTimeout(faceRecognitionTimer);
+  faceRecognitionTimer = null;
+  faceRecognitionBusy = false;
+  const canvas = document.getElementById("faceOverlay");
+  if (canvas) canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+  const status = document.getElementById("recognitionStatus");
+  if (status) status.textContent = "顔認識は停止中です。";
+}
+
+document.getElementById("enrollFaceButton").addEventListener("click", enrollSelectedFace);
+document.getElementById("startRecognitionButton").addEventListener("click", startFaceRecognition);
+document.getElementById("stopRecognitionButton").addEventListener("click", stopFaceRecognition);
+window.stopFaceRecognition = stopFaceRecognition;
+
+renderPeople();
+</script>
+
+<script type="module">
+import { FaceDetector, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+
+const faceVideo = document.getElementById("cameraPreview");
+const faceCanvas = document.getElementById("faceOverlay");
+const faceContext = faceCanvas.getContext("2d");
+const faceStatus = document.getElementById("faceDetectionStatus");
+const startFaceButton = document.getElementById("startFaceDetectionButton");
+const stopFaceButton = document.getElementById("stopFaceDetectionButton");
+let faceDetector = null;
+let faceDetectionRunning = false;
+let faceAnimationFrame = 0;
+let lastDetectionTime = -1;
+let faceModelLoading = false;
+
+async function loadFaceDetector() {
+  if (faceDetector) return faceDetector;
+  if (faceModelLoading) throw new Error("顔検出モデルを読み込み中です。少し待ってから再度お試しください。");
+  faceModelLoading = true;
+  faceStatus.textContent = "顔検出モデルを読み込んでいます。初回は通信環境により時間がかかる場合があります。";
+  try {
+    const vision = await FilesetResolver.forVisionTasks(
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+    );
+    faceDetector = await FaceDetector.createFromOptions(vision, {
+      baseOptions: {
+        modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",
+        delegate: "CPU"
+      },
+      runningMode: "VIDEO",
+      minDetectionConfidence: 0.5
+    });
+    return faceDetector;
+  } finally {
+    faceModelLoading = false;
+  }
+}
+
+async function startFaceDetection() {
+  if (window.stopFaceRecognition) window.stopFaceRecognition();
+  if (!faceVideo.srcObject || !faceVideo.videoWidth) {
+    faceStatus.textContent = "先に背面カメラまたは前面カメラを起動してください。";
+    return;
+  }
+  if (faceDetectionRunning) return;
+  startFaceButton.disabled = true;
+  try {
+    const detector = await loadFaceDetector();
+    faceDetectionRunning = true;
+    lastDetectionTime = -1;
+    faceStatus.textContent = "顔を探しています。カメラに顔を映してください。";
+    detectFaces(detector);
+  } catch (error) {
+    faceStatus.textContent = "顔検出を開始できませんでした。通信環境を確認して、もう一度お試しください。\n" + (error?.message || String(error));
+  } finally {
+    startFaceButton.disabled = false;
+  }
+}
+
+function detectFaces(detector) {
+  if (!faceDetectionRunning) return;
+  if (faceVideo.readyState >= 2 && faceVideo.currentTime !== lastDetectionTime) {
+    lastDetectionTime = faceVideo.currentTime;
+    try {
+      const result = detector.detectForVideo(faceVideo, performance.now());
+      drawFaceBoxes(result.detections || []);
+      const count = (result.detections || []).length;
+      faceStatus.textContent = count > 0
+        ? `顔を ${count} 人検出しました。\n※人物の特定・登録済み人物との照合はまだ行っていません。`
+        : "顔を探しています。顔が正面に映るように調整してください。";
+    } catch (error) {
+      faceStatus.textContent = "顔検出中にエラーが発生しました。\n" + (error?.message || String(error));
+      stopFaceDetection();
+      return;
+    }
+  }
+  faceAnimationFrame = requestAnimationFrame(() => detectFaces(detector));
+}
+
+function drawFaceBoxes(detections) {
+  const rect = faceVideo.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const width = Math.max(1, Math.round(rect.width * dpr));
+  const height = Math.max(1, Math.round(rect.height * dpr));
+  if (faceCanvas.width !== width || faceCanvas.height !== height) {
+    faceCanvas.width = width;
+    faceCanvas.height = height;
+  }
+  faceContext.clearRect(0, 0, width, height);
+  const videoWidth = faceVideo.videoWidth;
+  const videoHeight = faceVideo.videoHeight;
+  if (!videoWidth || !videoHeight) return;
+  const scale = Math.min(width / videoWidth, height / videoHeight);
+  const offsetX = (width - videoWidth * scale) / 2;
+  const offsetY = (height - videoHeight * scale) / 2;
+  faceContext.strokeStyle = "#35f2a1";
+  faceContext.lineWidth = Math.max(3, 3 * dpr);
+  faceContext.shadowColor = "#35f2a1";
+  faceContext.shadowBlur = 8 * dpr;
+  for (const detection of detections) {
+    const box = detection.boundingBox;
+    if (!box) continue;
+    faceContext.strokeRect(
+      offsetX + box.originX * scale,
+      offsetY + box.originY * scale,
+      box.width * scale,
+      box.height * scale
+    );
+  }
+  faceContext.shadowBlur = 0;
+}
+
+function stopFaceDetection() {
+  faceDetectionRunning = false;
+  if (faceAnimationFrame) cancelAnimationFrame(faceAnimationFrame);
+  faceAnimationFrame = 0;
+  if (faceContext && faceCanvas) faceContext.clearRect(0, 0, faceCanvas.width, faceCanvas.height);
+  if (faceStatus) faceStatus.textContent = "顔検出は停止中です。";
+}
+
+window.addEventListener("resize", () => {
+  if (faceDetectionRunning && faceDetector) drawFaceBoxes([]);
+});
+window.startFaceDetection = startFaceDetection;
+window.stopFaceDetection = stopFaceDetection;
+startFaceButton.addEventListener("click", startFaceDetection);
+stopFaceButton.addEventListener("click", stopFaceDetection);
+</script>
+
+</body>
+</html>
