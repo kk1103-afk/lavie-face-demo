@@ -223,6 +223,13 @@ button:hover { background: #0a96cc; }
     人物データをバックアップ
   </button>
 
+<button
+  id="openmvExportButton"
+  type="button"
+  class="add-button secondary-button">
+  OpenMV用データを書き出す
+</button>
+
   <button id="restoreButton" type="button">
     人物データを復元
   </button>
@@ -909,6 +916,54 @@ function backupPeople() {
   }
 }
 
+// OpenMV用の人物情報を書き出す
+function exportOpenMVPeople() {
+  try {
+    if (people.length === 0) {
+      alert("書き出す人物データがありません。");
+      return;
+    }
+
+    const exportData = {
+      format: "scouter_person_data",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      persons: people.map(person => ({
+        id: person.id,
+        name: person.name,
+        affiliation: person.affiliation || "",
+        battlePower: Number(person.battlePower),
+        createdAt: person.createdAt || null,
+        updatedAt: person.updatedAt || null
+      }))
+    };
+
+    const blob = new Blob(
+      [JSON.stringify(exportData, null, 2)],
+      { type: "application/json;charset=utf-8" }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const date = new Date().toISOString().slice(0, 10);
+
+    link.href = url;
+    link.download = "scouter_openmv_people_" + date + ".json";
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    alert("OpenMV用の人物情報を書き出しました。");
+
+  } catch (error) {
+    alert("OpenMV用データの書き出しに失敗しました。\n" + error.message);
+    console.error(error);
+  }
+}
+
 function restorePeople() {
   const fileInput = document.getElementById("restoreFile");
   fileInput.click();
@@ -1305,6 +1360,7 @@ document.getElementById("stopCameraButton").addEventListener("click", stopCamera
 document.getElementById("restoreFile").addEventListener("change", handleRestoreFile);
 document.getElementById("search").addEventListener("input", renderPeople);
 document.getElementById("backupButton").addEventListener("click", backupPeople);
+document.getElementById("openmvExportButton").addEventListener("click", exportOpenMVPeople);
 document.getElementById("openAddButton").addEventListener("click", openAddForm);
 document.getElementById("savePersonButton").addEventListener("click", addPerson);
 document.getElementById("cancelButton").addEventListener("click", closeAddForm);
